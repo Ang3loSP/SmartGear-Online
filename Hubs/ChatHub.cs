@@ -1,6 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SmartGear_Online.Data;
+using SmartGear_Online.Models;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -18,14 +21,16 @@ namespace SmartGear_Online.Hubs
     public class ChatHub : Hub
     {
         private readonly ILogger<ChatHub> _logger;
+        private readonly ApplicationDbContext _db;
 
         // FIX: ConcurrentDictionary is thread-safe — no lock required
         private static readonly ConcurrentDictionary<string, UserConnection> _connectedUsers = new();
         private static readonly ConcurrentDictionary<string, DateTime> _typingUsers = new();
 
-        public ChatHub(ILogger<ChatHub> logger)
+        public ChatHub(ILogger<ChatHub> logger, ApplicationDbContext db)
         {
             _logger = logger;
+            _db = db;
         }
 
         // ================================================
@@ -68,6 +73,30 @@ namespace SmartGear_Online.Hubs
             }
 
             await Clients.All.SendAsync("UserCountUpdated", GetActiveUserCount());
+
+            // Replay recent message history so a (re)connecting client sees
+            // what was said while they were offline — this is what lets an
+            // admin catch up on customer messages they missed.
+            var history = await _db.ChatMessages
+                .OrderByDescending(c => c.Timestamp)
+                .Take(50)
+                .OrderBy(c => c.Timestamp)
+                .Select(c => new
+                {
+                    userName = c.UserName,
+                    message = c.Message,
+                    timestamp = c.Timestamp.ToString("yyyy-MM-dd HH:mm"),
+                    userId = c.UserId,
+                    isAdmin = c.IsAdmin,
+                    isPrivate = c.IsPrivate
+                })
+                .ToListAsync();
+
+            if (history.Count > 0)
+            {
+                await Clients.Caller.SendAsync("ReceiveMessageHistory", history);
+            }
+
             await base.OnConnectedAsync();
         }
 
@@ -112,6 +141,7 @@ namespace SmartGear_Online.Hubs
             var userId = Context.UserIdentifier;
             var userName = Context.User?.Identity?.Name ?? "Anonymous";
             var isAdmin = Context.User?.IsInRole("Admin") ?? false;
+            var now = DateTime.Now;
 
             if (message.Length > 500)
             {
@@ -123,10 +153,23 @@ namespace SmartGear_Online.Hubs
             {
                 UserName = userName,
                 Message = message,
-                Timestamp = DateTime.Now.ToString("HH:mm:ss"),
+                Timestamp = now.ToString("HH:mm:ss"),
                 IsAdmin = isAdmin,
                 UserId = userId ?? string.Empty
             };
+
+            // Persist before broadcasting so the message survives disconnects
+            // and can be replayed to anyone who connects later.
+            _db.ChatMessages.Add(new Models.ChatMessage
+            {
+                UserId = messageData.UserId,
+                UserName = messageData.UserName,
+                Message = messageData.Message,
+                Timestamp = now,
+                IsAdmin = messageData.IsAdmin,
+                IsPrivate = false
+            });
+            await _db.SaveChangesAsync();
 
             await Clients.All.SendAsync("ReceiveMessage", messageData);
         }
@@ -194,15 +237,29 @@ namespace SmartGear_Online.Hubs
 
             if (targetConnection != null)
             {
+                var now = DateTime.Now;
                 var privateMessage = new ChatMessage
                 {
                     UserName = senderName,
                     Message = message,
-                    Timestamp = DateTime.Now.ToString("HH:mm:ss"),
+                    Timestamp = now.ToString("HH:mm:ss"),
                     IsAdmin = isAdmin,
                     IsPrivate = true,
                     UserId = Context.UserIdentifier ?? string.Empty
                 };
+
+                // Persist private messages too so neither party loses them.
+                _db.ChatMessages.Add(new Models.ChatMessage
+                {
+                    UserId = privateMessage.UserId,
+                    UserName = privateMessage.UserName,
+                    Message = privateMessage.Message,
+                    Timestamp = now,
+                    IsAdmin = privateMessage.IsAdmin,
+                    IsPrivate = true,
+                    TargetUserId = targetUserId
+                });
+                await _db.SaveChangesAsync();
 
                 await Clients.Client(targetConnection.ConnectionId)
                     .SendAsync("ReceivePrivateMessage", privateMessage);

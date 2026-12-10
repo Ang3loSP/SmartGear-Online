@@ -27,6 +27,7 @@ namespace SmartGear_Online.Data
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<Customization> Customizations { get; set; }
         public DbSet<EmailOutbox> EmailOutbox { get; set; }
+        public DbSet<ChatMessage> ChatMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -109,6 +110,12 @@ namespace SmartGear_Online.Data
             builder.Entity<Product>()
                 .HasIndex(p => p.IsActive)
                 .HasDatabaseName("IX_Products_IsActive");
+
+            // Chat messages are queried newest-first for history replay on
+            // connect; a descending index keeps that page-sized sort cheap.
+            builder.Entity<ChatMessage>()
+                .HasIndex(c => c.Timestamp)
+                .HasDatabaseName("IX_ChatMessages_Timestamp");
 
             // ================================================
             // DB-LEVEL CHECK CONSTRAINTS
