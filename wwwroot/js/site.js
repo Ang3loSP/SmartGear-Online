@@ -3,9 +3,6 @@
 // ================================================
 
 $(document).ready(function () {
-    $('[data-bs-toggle="tooltip"]').tooltip();
-    $('[data-bs-toggle="popover"]').popover();
-
     // Auto-hide alerts after 5 seconds
     setTimeout(function () {
         $('.alert').fadeOut('slow');
@@ -19,6 +16,33 @@ $(document).ready(function () {
 
     // Live search suggestions, if a search box is present on the page
     initSearchSuggestions();
+
+    // Vanilla JS dropdown toggle (replaces Bootstrap dropdown JS)
+    document.querySelectorAll('.dropdown-toggle').forEach(function (toggle) {
+        toggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var menu = toggle.parentElement.querySelector('.sg-dropdown-menu');
+            if (menu) {
+                var isOpen = menu.classList.contains('show');
+                // Close all open dropdowns first
+                document.querySelectorAll('.sg-dropdown-menu.show').forEach(function (m) {
+                    m.classList.remove('show');
+                });
+                if (!isOpen) {
+                    menu.classList.add('show');
+                }
+            }
+        });
+    });
+
+    // Close dropdowns when clicking outside
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.dropdown')) {
+            document.querySelectorAll('.sg-dropdown-menu.show').forEach(function (m) {
+                m.classList.remove('show');
+            });
+        }
+    });
 });
 
 // ================================================
@@ -26,13 +50,13 @@ $(document).ready(function () {
 // ================================================
 
 // Single authoritative cart count updater.
-// The badge ID is "cartCountBadge" — matches _Navigation.cshtml.
+// The badge ID is "navbar-cartBadge" — matches _Layout.cshtml cart button.
 function updateCartCount() {
     $.ajax({
         url: '/Cart/GetCartCount',
         type: 'GET',
         success: function (data) {
-            var badge = $('#cartCountBadge');
+            var badge = $('#navbar-cart-badge');
             if (data > 0) {
                 badge.text(data).show();
             } else {
@@ -250,4 +274,37 @@ $('#backToTop').click(function () {
     };
     glue();
     window.addEventListener('scroll', glue, { passive: true });
+})();
+
+// Hero Interactive Kit Swatches
+(function () {
+    var swatches = document.querySelectorAll('.sg-swatch');
+    if (!swatches.length) return;
+
+    swatches.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            swatches.forEach(function (s) { s.classList.remove('active'); });
+            btn.classList.add('active');
+
+            var body = btn.dataset.body;
+            var accent = btn.dataset.accent;
+            var text = btn.dataset.text;
+            var num = btn.dataset.num;
+
+            var elBody = document.getElementById('hero-jersey-body');
+            if (elBody) elBody.setAttribute('fill', body);
+
+            ['hero-jersey-accent-collar', 'hero-jersey-accent-left', 'hero-jersey-accent-right', 'hero-jersey-stripe-l', 'hero-jersey-stripe-r']
+                .forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) el.setAttribute('fill', accent);
+                });
+
+            var elNum = document.getElementById('hero-jersey-number');
+            if (elNum) {
+                elNum.setAttribute('fill', text);
+                elNum.textContent = num;
+            }
+        });
+    });
 })();

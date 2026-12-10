@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+  # ASP.NET Core web app (builds from the multi-stage Dockerfile at repo root)
+  smartgear-web:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__SmartGearConnection=Server=sqlserver;Database=SmartGearDb;User=sa;Password=YourStrong!DbPassword123;Encrypt=False;TrustServerCertificate=True
+      - Database__AutoMigrate=true
+      - SeedAdmin__Password=YourStrong!AdminPassword123
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - smartgear
+
+  # SQL Server for local multi-service development
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong!DbPassword123
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -U sa -P \"YourStrong!DbPassword123\" -Q \"SELECT 1\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+    networks:
+      - smartgear
+    volumes:
+      - smartgear_db_data:/var/opt/mssql
+
+networks:
+  smartgear:
+
+volumes:
+  smartgear_db_data:

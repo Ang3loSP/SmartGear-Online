@@ -1,0 +1,109 @@
+@{
+    string activeAdmin = ViewData["ActiveAdmin"]?.ToString() ?? "Dashboard";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SmartGear Online — Admin Workspace">
+    <meta name="theme-color" content="#09090B">
+    <title>SmartGear Online — Admin @ViewData["Title"]</title>
+
+    <!-- Google Fonts: Inter + Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome (self-hosted) -->
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css">
+
+    <!-- Single source of truth for all styling -->
+    <link rel="stylesheet" href="~/css/smartgear-app.css">
+
+    @await RenderSectionAsync("Styles", required: false)
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <meta name="current-user-id" content="@User.Identity.Name">
+    }
+</head>
+<body>
+    <a class="sg-skip-link" href="#admin-main">Skip to main content</a>
+
+    <div class="sg-admin-shell" id="admin-shell">
+        <!-- Left Rail (240px) -->
+        <aside class="sg-admin-sidebar" id="admin-left-rail">
+            <div>
+                <div class="sg-admin-brand sg-hairline-b">
+                    <div class="sg-brand-icon sg-brand-icon-sm">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="sg-display sg-admin-brand-title">SmartGear</span>
+                        <span class="sg-admin-brand-sub">Admin Console</span>
+                    </div>
+                </div>
+
+                <div class="sg-admin-nav-wrap">
+                    <span class="sg-admin-nav-label">Workspace</span>
+                    <nav class="sg-admin-nav-list" aria-label="Admin workspace navigation">
+                        <a asp-controller="Admin" asp-action="Dashboard"
+                           class="sg-admin-nav-btn @(activeAdmin == "Dashboard" ? "active" : "")">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>Dashboard Overview</span>
+                        </a>
+                        <a asp-controller="Admin" asp-action="Inventory"
+                           class="sg-admin-nav-btn @(activeAdmin == "Inventory" ? "active" : "")">
+                            <i class="fas fa-box"></i>
+                            <span>Inventory Management</span>
+                        </a>
+                        <a asp-controller="Admin" asp-action="AddProduct"
+                           class="sg-admin-nav-btn @(activeAdmin == "AddProduct" ? "active" : "")">
+                            <i class="fas fa-plus"></i>
+                            <span>Add New Product</span>
+                        </a>
+                        <a asp-controller="Chat" asp-action="Index"
+                           class="sg-admin-nav-btn">
+                            <i class="fas fa-comments"></i>
+                            <span>Live Support Desk</span>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Bottom User Card & Storefront Return -->
+            <div class="sg-admin-footer sg-hairline-t">
+                <div class="sg-admin-user-card sg-hairline">
+                    <p class="sg-admin-user-email">@(User.Identity?.Name ?? "admin@smartgear.com")</p>
+                    <p class="sg-admin-user-role">ASP.NET Identity • Admin</p>
+                </div>
+                <a asp-controller="Home" asp-action="Index" class="sg-btn-ghost sg-btn-sm sg-w-full">
+                    ← Back to Storefront
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="sg-admin-content-wrap">
+            <header class="sg-admin-topbar sg-hairline-b">
+                <h1 class="sg-display sg-admin-topbar-title">@(ViewData["Title"] ?? "Admin Dashboard")</h1>
+                <span class="sg-badge sg-badge-emerald">
+                    <span class="sg-dot-emerald sg-pulse-dot"></span>
+                    <span>InventoryHub Ready</span>
+                </span>
+            </header>
+
+            <main class="sg-admin-main" id="admin-main" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/site.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

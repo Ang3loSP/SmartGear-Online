@@ -1,11 +1,7 @@
-﻿// ================================================
+﻿// ============================================================================
 // Shopping Cart JavaScript - SmartGear Online
-// ================================================
+// ============================================================================
 
-// Live business rules rendered by the server (OrderSettings). Every number the
-// page calculates with comes from here — same values OrderService uses — so the
-// preview can never disagree with the checkout. The fallbacks keep the page
-// working if the element is ever missing.
 function getTotalsConfig() {
     const el = document.getElementById('totalsConfig');
     return {
@@ -15,17 +11,14 @@ function getTotalsConfig() {
     };
 }
 
-// True once the FREESHIP code has been applied, so updateCartTotals() must not
-// re-apply the R50 free-shipping rule and overwrite the free ride.
 let discountFreeShipping = false;
 
-// Update cart totals (subtotal, tax, shipping, total)
 function updateCartTotals() {
     let subtotal = 0;
 
     document.querySelectorAll('.cart-item').forEach(item => {
-        const price = parseFloat(item.dataset.price);
-        const quantity = parseInt(item.querySelector('.qty-input').value);
+        const price = parseFloat(item.dataset.price) || 0;
+        const quantity = parseInt(item.querySelector('.qty-input').value, 10) || 1;
         const lineTotal = price * quantity;
 
         item.querySelector('.line-total').textContent = lineTotal.toFixed(2);
@@ -37,7 +30,7 @@ function updateCartTotals() {
 
     let discount = 0;
     const discountRow = document.getElementById('discountRow');
-    if (discountRow && discountRow.style.display !== 'none') {
+    if (discountRow && getComputedStyle(discountRow).display !== 'none') {
         const discountText = document.getElementById('discountAmount').textContent;
         discount = parseFloat(discountText.replace(/[R$-]/g, '')) || 0;
     }
@@ -46,21 +39,22 @@ function updateCartTotals() {
     const shippingElement = document.getElementById('shipping');
     if (!discountFreeShipping && subtotal < cfg.freeThreshold && subtotal > 0) {
         shipping = cfg.standardRate;
-        shippingElement.innerHTML = 'R' + cfg.standardRate.toFixed(2);
-        shippingElement.classList.remove('text-success');
+        shippingElement.textContent = 'R' + cfg.standardRate.toFixed(2);
+        shippingElement.classList.remove('sg-text-emerald', 'sg-font-bold');
+        shippingElement.classList.add('sg-text-primary');
     } else {
-        shippingElement.innerHTML = 'FREE';
-        shippingElement.classList.add('text-success');
+        shippingElement.textContent = 'FREE';
+        shippingElement.classList.remove('sg-text-primary');
+        shippingElement.classList.add('sg-text-emerald', 'sg-font-bold');
     }
 
-    const total = subtotal + tax + shipping - discount;
+    const total = Math.max(0, subtotal + tax + shipping - discount);
 
     document.getElementById('subtotal').textContent = 'R' + subtotal.toFixed(2);
     document.getElementById('tax').textContent = 'R' + tax.toFixed(2);
     document.getElementById('total').textContent = total.toFixed(2);
 }
 
-// Update quantity via AJAX
 function updateQuantity(itemId, newQuantity) {
     fetch('/Cart/UpdateQuantity', {
         method: 'POST',
@@ -78,11 +72,6 @@ function updateQuantity(itemId, newQuantity) {
                     updateCartCount();
                 }
             } else {
-                // FIX: was location.reload() — a full page reload here just to
-                // report a failed quantity update was the main thing making
-                // this page feel rougher than the rest of the site (every
-                // other page only goes through the load + fade-in once).
-                // Just tell the user & leave the page as it is.
                 alert(data.message || 'Failed to update quantity');
             }
         })
@@ -91,7 +80,6 @@ function updateQuantity(itemId, newQuantity) {
         });
 }
 
-// Remove item from cart
 function removeItem(itemId) {
     if (!confirm('Are you sure you want to remove this item from your cart?')) {
         return;
@@ -113,19 +101,10 @@ function removeItem(itemId) {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                // FIX: was location.reload() — that forced a full page reload
-                // (white flash, scroll reset, the site-wide fade-in restarting)
-                // every single time, which is why this page felt rougher than
-                // the rest of the site. Now we just remove the row once the
-                // CSS fade/slide-out transition finishes & recalculate totals,
-                // exactly like updateQuantity already did correctly.
                 setTimeout(() => {
                     const remainingItems = document.querySelectorAll('.cart-item').length;
 
                     if (remainingItems <= 1) {
-                        // Last item removed - the page needs to switch to the
-                        // server-rendered "Your Cart is Empty" state, so a
-                        // reload is the right call here, not a workaround.
                         location.reload();
                         return;
                     }
@@ -149,9 +128,10 @@ function removeItem(itemId) {
         });
 }
 
-// Apply discount code — validated server-side, no codes in JS
 function applyDiscount() {
-    const code = document.getElementById('discountCode').value.trim();
+    const codeInput = document.getElementById('discountCode');
+    const feedbackEl = document.getElementById('promoFeedback');
+    const code = codeInput ? codeInput.value.trim() : '';
 
     if (!code) {
         alert('Please enter a discount code');
@@ -160,7 +140,7 @@ function applyDiscount() {
 
     const btn = document.getElementById('applyDiscountBtn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Checking...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
 
     const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
 
@@ -175,41 +155,40 @@ function applyDiscount() {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                // FIX: remember when the code is FREESHIP so updateCartTotals()
-                // keeps shipping at FREE instead of re-applying the R50 rule
-                // and overwriting it on a sub-R50 cart.
                 discountFreeShipping = (data.discountType === 'FreeShipping');
 
                 if (data.discountType === 'FreeShipping') {
                     const shippingEl = document.getElementById('shipping');
-                    shippingEl.innerHTML = 'FREE';
-                    shippingEl.classList.add('text-success');
+                    shippingEl.textContent = 'FREE';
+                    shippingEl.classList.remove('sg-text-primary');
+                    shippingEl.classList.add('sg-text-emerald', 'sg-font-bold');
                 } else {
                     document.getElementById('discountAmount').textContent =
                         '-R' + parseFloat(data.discountAmount).toFixed(2);
                     document.getElementById('discountRow').style.display = 'flex';
                 }
 
-                updateCartTotals();
+                if (feedbackEl) {
+                    feedbackEl.textContent = 'Promo code "' + code.toUpperCase() + '" applied.';
+                    feedbackEl.classList.remove('sg-hidden');
+                }
 
-                btn.innerHTML = '<i class="fas fa-check me-1"></i> Applied';
+                updateCartTotals();
+                btn.innerHTML = '<i class="fas fa-check"></i> Applied';
             } else {
                 alert(data.message || 'Invalid discount code');
                 btn.disabled = false;
-                btn.innerHTML = 'Apply';
+                btn.textContent = 'Apply';
             }
         })
         .catch(error => {
             console.error('Error applying discount:', error);
             btn.disabled = false;
-            btn.innerHTML = 'Apply';
+            btn.textContent = 'Apply';
         });
 }
 
-// Initialise all event listeners
 function initCartPage() {
-    // Seed the free-shipping state from what the server rendered (the cart
-    // summary is server-computed, so a FREESHIP code survives a reload).
     discountFreeShipping = document.getElementById('totalsConfig')?.dataset.freeship === 'true';
 
     updateCartTotals();
@@ -217,8 +196,8 @@ function initCartPage() {
     document.querySelectorAll('.qty-increase').forEach(btn => {
         btn.addEventListener('click', function () {
             const input = this.closest('.quantity-control').querySelector('.qty-input');
-            const currentValue = parseInt(input.value);
-            const maxValue = parseInt(input.getAttribute('max')) || 100;
+            const currentValue = parseInt(input.value, 10);
+            const maxValue = parseInt(input.getAttribute('max'), 10) || 100;
             if (currentValue < maxValue) {
                 const newValue = currentValue + 1;
                 input.value = newValue;
@@ -230,7 +209,7 @@ function initCartPage() {
     document.querySelectorAll('.qty-decrease').forEach(btn => {
         btn.addEventListener('click', function () {
             const input = this.closest('.quantity-control').querySelector('.qty-input');
-            const currentValue = parseInt(input.value);
+            const currentValue = parseInt(input.value, 10);
             if (currentValue > 1) {
                 const newValue = currentValue - 1;
                 input.value = newValue;
@@ -241,9 +220,9 @@ function initCartPage() {
 
     document.querySelectorAll('.qty-input').forEach(input => {
         input.addEventListener('change', function () {
-            let value = parseInt(this.value);
-            const minValue = parseInt(this.getAttribute('min')) || 1;
-            const maxValue = parseInt(this.getAttribute('max')) || 100;
+            let value = parseInt(this.value, 10);
+            const minValue = parseInt(this.getAttribute('min'), 10) || 1;
+            const maxValue = parseInt(this.getAttribute('max'), 10) || 100;
 
             if (isNaN(value) || value < minValue) {
                 value = minValue;

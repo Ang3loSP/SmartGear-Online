@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="capCrown" x1="110" y1="100" x2="290" y2="245" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#27272A"/>
+      <stop offset="60%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <linearGradient id="capBrim" x1="90" y1="220" x2="310" y2="285" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="50%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <filter id="capShadow" x="55" y="90" width="290" height="220" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="11" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#capShadow)">
+    <!-- Top Squatchee Button -->
+    <ellipse cx="200" cy="112" rx="12" ry="5" fill="#CCFF00"/>
+
+    <!-- 6-Panel Dome Crown -->
+    <path d="M98 228 C98 152 142 114 200 114 C258 114 302 152 302 228 Z"
+          fill="url(#capCrown)" stroke="#3F3F46" stroke-width="2"/>
+
+    <!-- Panel Seam Lines -->
+    <path d="M200 114 L200 226" stroke="#3F3F46" stroke-width="1.5"/>
+    <path d="M166 119 C142 148 134 186 134 226" stroke="#3F3F46" stroke-width="1.5"/>
+    <path d="M234 119 C258 148 266 186 266 226" stroke="#3F3F46" stroke-width="1.5"/>
+
+    <!-- Ventilation Eyelets -->
+    <circle cx="154" cy="152" r="3.5" fill="#09090B" stroke="#CCFF00" stroke-width="1.5"/>
+    <circle cx="246" cy="152" r="3.5" fill="#09090B" stroke="#CCFF00" stroke-width="1.5"/>
+
+    <!-- Center Volt Crest Badge -->
+    <rect x="180" y="162" width="40" height="40" rx="10" fill="#09090B" stroke="#CCFF00" stroke-width="2"/>
+    <polygon points="202,170 191,183 200.5,183 198,194 209,181 199.5,181" fill="#CCFF00"/>
+
+    <!-- Curved Pre-Bent Visor / Brim -->
+    <path d="M84 234 C122 214 278 214 316 234 C326 240 322 256 306 264 C252 286 148 286 94 264 C78 256 74 240 84 234 Z"
+          fill="url(#capBrim)" stroke="#CCFF00" stroke-width="2"/>
+
+    <!-- Visor Sandwich Piping & Stitch Arcs -->
+    <path d="M94 256 C148 276 252 276 306 256" stroke="#CCFF00" stroke-width="1.5" stroke-opacity="0.7"/>
+    <path d="M108 246 C156 262 244 262 292 246" stroke="#52525B" stroke-width="1" stroke-dasharray="3 3"/>
+  </g>
+</svg>

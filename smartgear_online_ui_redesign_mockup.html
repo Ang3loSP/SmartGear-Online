@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartGear Online — Athletic Performance UI Redesign</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#09090B',
+            surface: '#121216',
+            surfaceHover: '#1A1A22',
+            volt: '#CCFF00',
+            voltHover: '#B8E600',
+            cobalt: '#3B82F6',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+          borderRadius: {
+            btn: '8px',
+            card: '12px',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #09090B;
+      --bg-surface: #121216;
+      --bg-surface-hover: #1A1A22;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent-primary: #CCFF00;
+      --accent-primary-fg: #09090B;
+      --accent-secondary: #3B82F6;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: #FAFAFA;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hairline {
+      border: 1px solid var(--border-subtle);
+    }
+
+    .hairline-b {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hairline-t {
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .hairline-r {
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .hairline-l {
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    .glass-nav {
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .studio-gradient {
+      background: radial-gradient(circle at 50% 42%, rgba(59, 130, 246, 0.16) 0%, rgba(204, 255, 0, 0.05) 45%, rgba(18, 18, 22, 0.95) 85%);
+    }
+
+    .studio-grid-bg {
+      background-size: 28px 28px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272A;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3F3F46;
+    }
+
+    /* Dark Table Overrides (Eliminating the white thead issue) */
+    .sg-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .sg-table thead th {
+      background: rgba(255, 255, 255, 0.035);
+      color: #A1A1AA;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.875rem 1.25rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .sg-table tbody td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+      color: #E4E4E7;
+      font-size: 0.875rem;
+    }
+    .sg-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .sg-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.25); }
+    }
+    .animate-pulse-dot {
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-volt selection:text-obsidian">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- STOREFRONT SHELL (Hidden when Admin Workspace is active)              -->
+  <!-- ===================================================================== -->
+  <div id="storefront-shell" class="flex flex-col min-h-screen">
+
+    <!-- Sticky Glassmorphic Navbar -->
+    <header class="sticky top-0 z-40 glass-nav">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        
+        <!-- Brand Mark -->
+        <button onclick="switchStoreView('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-9 h-9 rounded-btn bg-volt flex items-center justify-center text-obsidian shadow-[0_0_20px_rgba(204,255,0,0.25)] group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg tracking-tight text-white block leading-none">SmartGear</span>
+            <span class="text-[10px] uppercase tracking-[0.2em] text-zinc-400 font-medium">Pro Lab • ZA</span>
+          </div>
+        </button>
+
+        <!-- Primary Navigation Tabs -->
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-1 bg-surface/90 p-1 rounded-btn hairline">
+          <button data-nav="home" onclick="switchStoreView('home')" class="nav-tab px-3.5 py-1.5 rounded-[6px] text-sm font-medium transition-all bg-surfaceHover text-white">
+            Home
+          </button>
+          <button data-nav="catalog" onclick="switchStoreView('catalog')" class="nav-tab px-3.5 py-1.5 rounded-[6px] text-sm font-medium text-zinc-400 hover:text-white transition-all">
+            Products Catalog
+          </button>
+          <button data-nav="customizer" onclick="switchStoreView('customizer')" class="nav-tab px-3.5 py-1.5 rounded-[6px] text-sm font-medium text-zinc-400 hover:text-white transition-all flex items-center gap-1.5">
+            <span>Customizer Studio</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-volt"></span>
+          </button>
+          <button data-nav="orders" onclick="switchStoreView('orders')" class="nav-tab px-3.5 py-1.5 rounded-[6px] text-sm font-medium text-zinc-400 hover:text-white transition-all">
+            My Orders
+          </button>
+        </nav>
+
+        <!-- Right Utility Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Admin Workspace Switcher Pill -->
+          <button onclick="enterAdminWorkspace()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-semibold bg-cobalt/15 text-blue-400 border border-blue-500/30 hover:bg-cobalt/25 transition-colors" title="Switch to Dedicated Admin Sidebar Layout">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span>Admin Workspace</span>
+          </button>
+
+          <!-- Live Support Chat Drawer Trigger -->
+          <button onclick="toggleDrawer('chat-drawer')" class="relative p-2 rounded-btn bg-surface hover:bg-surfaceHover hairline text-zinc-300 hover:text-white transition-colors" aria-label="Open Live Support Chat">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+          </button>
+
+          <!-- Cart Drawer Trigger -->
+          <button onclick="toggleDrawer('cart-drawer')" class="relative inline-flex items-center gap-2 px-3 py-2 rounded-btn bg-surface hover:bg-surfaceHover hairline text-zinc-200 hover:text-white transition-colors" aria-label="Open Shopping Cart">
+            <svg class="w-4 h-4 text-volt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <span class="text-xs font-semibold hidden sm:inline">Cart</span>
+            <span id="navbar-cart-badge" class="px-1.5 py-0.5 text-[11px] font-bold rounded bg-volt text-obsidian tabular-nums">2</span>
+          </button>
+
+          <!-- User Profile Dropdown Pill -->
+          <div class="relative">
+            <button onclick="toggleUserMenu()" class="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-btn bg-surface hover:bg-surfaceHover hairline text-xs text-zinc-300 transition-colors">
+              <span class="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold flex items-center justify-center text-[11px]">AP</span>
+              <span class="hidden lg:inline font-medium text-zinc-200">admin@smartgear.com</span>
+              <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 rounded-card bg-surface hairline shadow-2xl py-1.5 z-50">
+              <div class="px-3.5 py-2 hairline-b">
+                <p class="text-xs font-semibold text-white">Angelo Puza</p>
+                <p class="text-[11px] text-zinc-400">Role: Admin • Johannesburg</p>
+              </div>
+              <button onclick="enterAdminWorkspace(); toggleUserMenu();" class="w-full text-left px-3.5 py-2 text-xs text-volt hover:bg-surfaceHover flex items-center justify-between font-medium">
+                <span>Open Admin Dashboard</span>
+                <span>→</span>
+              </button>
+              <button onclick="switchStoreView('orders'); toggleUserMenu();" class="w-full text-left px-3.5 py-2 text-xs text-zinc-300 hover:bg-surfaceHover">
+                My Orders & Tracking
+              </button>
+              <button onclick="toggleDrawer('chat-drawer'); toggleUserMenu();" class="w-full text-left px-3.5 py-2 text-xs text-zinc-300 hover:bg-surfaceHover">
+                SignalR Live Support
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Sub-navigation -->
+      <div class="flex md:hidden items-center justify-between px-4 py-2 hairline-t bg-obsidian/95 overflow-x-auto gap-2">
+        <button data-nav="home" onclick="switchStoreView('home')" class="nav-tab px-3 py-1 rounded-[6px] text-xs font-medium bg-surfaceHover text-white whitespace-nowrap">Home</button>
+        <button data-nav="catalog" onclick="switchStoreView('catalog')" class="nav-tab px-3 py-1 rounded-[6px] text-xs font-medium text-zinc-400 whitespace-nowrap">Catalog</button>
+        <button data-nav="customizer" onclick="switchStoreView('customizer')" class="nav-tab px-3 py-1 rounded-[6px] text-xs font-medium text-zinc-400 whitespace-nowrap">Customizer</button>
+        <button data-nav="orders" onclick="switchStoreView('orders')" class="nav-tab px-3 py-1 rounded-[6px] text-xs font-medium text-zinc-400 whitespace-nowrap">Orders</button>
+        <button onclick="enterAdminWorkspace()" class="px-3 py-1 rounded-[6px] text-xs font-semibold text-blue-400 bg-cobalt/15 whitespace-nowrap">Admin</button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- STOREFRONT VIEWS CONTAINER                                          -->
+    <!-- =================================================================== -->
+    <main class="flex-1">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: HOME LANDING PAGE                                         -->
+      <!-- ================================================================= -->
+      <section id="view-home" class="store-view">
+        
+        <!-- Asymmetric Split Hero -->
+        <div class="relative overflow-hidden hairline-b studio-grid-bg">
+          <div class="absolute inset-0 bg-gradient-to-b from-blue-600/10 via-transparent to-obsidian pointer-events-none"></div>
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 relative">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              
+              <!-- Left Hero Copy -->
+              <div class="lg:col-span-7 space-y-6">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-btn bg-surface hairline text-xs font-medium text-zinc-300">
+                  <span class="w-2 h-2 rounded-full bg-volt"></span>
+                  <span>2026 PRO TEAM KIT ENGINE • JOHANNESBURG</span>
+                </div>
+                
+                <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.06]">
+                  ENGINEERED FOR <br/>
+                  <span class="text-transparent bg-clip-text bg-gradient-to-r from-volt via-lime-300 to-emerald-300">TEAM DOMINANCE.</span>
+                </h1>
+                
+                <p class="text-base sm:text-lg text-zinc-400 max-w-xl leading-relaxed">
+                  Design match-grade jerseys, boots, and training kits in real time. Built for South African clubs, schools, and academies with rapid nationwide dispatch.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3.5 pt-2">
+                  <button onclick="switchStoreView('catalog')" class="px-6 py-3.5 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-sm tracking-wide transition-all shadow-[0_0_25px_rgba(204,255,0,0.25)] flex items-center gap-2">
+                    <span>SHOP CATALOG</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                      <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                  </button>
+                  <button onclick="switchStoreView('customizer')" class="px-6 py-3.5 rounded-btn bg-surface hover:bg-surfaceHover text-white font-semibold text-sm hairline transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4 text-volt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                    </svg>
+                    <span>Launch Customizer</span>
+                  </button>
+                </div>
+
+                <!-- Micro Metrics Bar -->
+                <div class="grid grid-cols-3 gap-4 pt-6 hairline-t max-w-lg">
+                  <div>
+                    <p class="font-display font-bold text-xl text-white tabular-nums">48 HRS</p>
+                    <p class="text-xs text-zinc-500">Pro Mockup Turnaround</p>
+                  </div>
+                  <div>
+                    <p class="font-display font-bold text-xl text-white tabular-nums">100%</p>
+                    <p class="text-xs text-zinc-500">Breathable Aero-Mesh</p>
+                  </div>
+                  <div>
+                    <p class="font-display font-bold text-xl text-white tabular-nums">ZAR (R)</p>
+                    <p class="text-xs text-zinc-500">Direct Local Pricing</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Interactive Layered Jersey Showcase Card -->
+              <div class="lg:col-span-5">
+                <div class="rounded-card bg-surface hairline p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+                  <div class="flex items-center justify-between mb-4">
+                    <div>
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-volt">Live Kit Preview</span>
+                      <h2 class="font-display font-bold text-base text-white">AeroStrike Pro Jersey '26</h2>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-[6px] bg-obsidian hairline font-display font-bold text-sm text-white tabular-nums">R899.99</span>
+                  </div>
+
+                  <!-- Studio Stage with Dynamic SVG Jersey -->
+                  <div class="rounded-[10px] studio-gradient hairline h-72 flex items-center justify-center relative p-4">
+                    <div class="absolute top-3 left-3 flex items-center gap-1.5 text-[11px] text-zinc-400 bg-obsidian/70 px-2.5 py-1 rounded-[6px] hairline">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      <span>Interactive Swatch</span>
+                    </div>
+
+                    <!-- Vector Jersey SVG -->
+                    <svg id="hero-jersey-svg" class="w-52 h-52 drop-shadow-[0_18px_28px_rgba(0,0,0,0.75)] transition-all duration-300" viewBox="0 0 240 240">
+                      <!-- Jersey Base Body -->
+                      <path id="hero-jersey-body" d="M68 32 L95 22 Q120 36 145 22 L172 32 L212 68 L190 96 L170 80 L170 212 L70 212 L70 80 L50 96 L28 68 Z" fill="#18181B" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+                      <!-- Subtle Geometric Pattern -->
+                      <path d="M70 110 L170 85 L170 125 L70 150 Z" fill="rgba(255,255,255,0.04)"/>
+                      <!-- Collar & Sleeve Cuffs Accent -->
+                      <path id="hero-jersey-accent-collar" d="M95 22 Q120 42 145 22 L140 31 Q120 48 100 31 Z" fill="#CCFF00"/>
+                      <path id="hero-jersey-accent-left" d="M28 68 L50 96 L55 90 L33 62 Z" fill="#CCFF00"/>
+                      <path id="hero-jersey-accent-right" d="M212 68 L190 96 L185 90 L207 62 Z" fill="#CCFF00"/>
+                      <!-- Side Stripes -->
+                      <rect id="hero-jersey-stripe-l" x="70" y="85" width="5" height="125" fill="#CCFF00"/>
+                      <rect id="hero-jersey-stripe-r" x="165" y="85" width="5" height="125" fill="#CCFF00"/>
+                      <!-- Crest -->
+                      <circle cx="144" cy="74" r="10" fill="rgba(255,255,255,0.12)" stroke="#CCFF00" stroke-width="1.5"/>
+                      <polygon points="144,68 147,74 144,80 141,74" fill="#CCFF00"/>
+                      <!-- Squad Number -->
+                      <text id="hero-jersey-number" x="120" y="148" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="48" fill="#FFFFFF" letter-spacing="-2">10</text>
+                      <text x="120" y="168" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="9" fill="rgba(255,255,255,0.65)" letter-spacing="3">JOHANNESBURG</text>
+                    </svg>
+                  </div>
+
+                  <!-- Swatch Selector Footer -->
+                  <div class="mt-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs text-zinc-400">Kit Color:</span>
+                      <button onclick="setHeroKit('#18181B', '#CCFF00', '#FFFFFF', '10')" class="w-6 h-6 rounded-full bg-zinc-900 border-2 border-volt ring-2 ring-volt/30 transition-transform hover:scale-110" title="Obsidian / Volt"></button>
+                      <button onclick="setHeroKit('#1D4ED8', '#FFFFFF', '#FFFFFF', '07')" class="w-6 h-6 rounded-full bg-blue-700 border border-white/30 transition-transform hover:scale-110" title="Electric Cobalt"></button>
+                      <button onclick="setHeroKit('#B91C1C', '#FACC15', '#FFFFFF', '09')" class="w-6 h-6 rounded-full bg-red-700 border border-white/30 transition-transform hover:scale-110" title="Crimson Red"></button>
+                      <button onclick="setHeroKit('#CCFF00', '#09090B', '#09090B', '11')" class="w-6 h-6 rounded-full bg-volt border border-black/30 transition-transform hover:scale-110" title="Volt Edition"></button>
+                    </div>
+                    <button onclick="switchStoreView('customizer')" class="text-xs font-semibold text-volt hover:underline">
+                      Open Full Studio →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured Products Grid -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-widest text-volt">Pro Series</span>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Featured Custom Gear</h2>
+            </div>
+            <button onclick="switchStoreView('catalog')" class="inline-flex items-center gap-2 text-sm font-semibold text-zinc-300 hover:text-volt transition-colors">
+              <span>View Full Catalog</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <div id="featured-products-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Populated dynamically by JS for consistency with catalog -->
+          </div>
+        </div>
+
+        <!-- Why Choose SmartGear? 4-Column Bento Grid -->
+        <div class="hairline-t hairline-b bg-surface/40">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+              <span class="text-xs font-semibold uppercase tracking-widest text-blue-400">Built For Teams</span>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Why Clubs Choose SmartGear</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <!-- Bento 1 -->
+              <div class="rounded-card bg-surface hairline p-6 hover:border-white/20 transition-colors">
+                <div class="w-10 h-10 rounded-btn bg-volt/15 border border-volt/30 text-volt flex items-center justify-center mb-4">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                </div>
+                <h3 class="font-display font-bold text-base text-white mb-2">Fast Customization</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">Configure squad names, numbers, and club crests in minutes using our browser studio.</p>
+              </div>
+
+              <!-- Bento 2 -->
+              <div class="rounded-card bg-surface hairline p-6 hover:border-white/20 transition-colors">
+                <div class="w-10 h-10 rounded-btn bg-cobalt/15 border border-blue-500/30 text-blue-400 flex items-center justify-center mb-4">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </div>
+                <h3 class="font-display font-bold text-base text-white mb-2">Real-Time Preview</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">Inspect front and back colorways live before locking in your team order.</p>
+              </div>
+
+              <!-- Bento 3 -->
+              <div class="rounded-card bg-surface hairline p-6 hover:border-white/20 transition-colors">
+                <div class="w-10 h-10 rounded-btn bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                </div>
+                <h3 class="font-display font-bold text-base text-white mb-2">Secure ZAR Checkout</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">Encrypted payment processing with instant order confirmations and tax invoices.</p>
+              </div>
+
+              <!-- Bento 4 -->
+              <div class="rounded-card bg-surface hairline p-6 hover:border-white/20 transition-colors">
+                <div class="w-10 h-10 rounded-btn bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="1" y="3" width="15" height="13"></rect>
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                    <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                    <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                  </svg>
+                </div>
+                <h3 class="font-display font-bold text-base text-white mb-2">Fast SA Delivery</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">Dispatched from Johannesburg with live milestone tracking from production to pitch.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editorial Customer Testimonials -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div class="mb-10">
+            <span class="text-xs font-semibold uppercase tracking-widest text-volt">Club Endorsements</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Trusted Across South Africa</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="rounded-card bg-surface hairline p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-1 text-volt mb-4 text-xs">★★★★★</div>
+                <p class="text-sm text-zinc-300 leading-relaxed">"SmartGear made it effortless to customize 24 match jerseys for our U19 squad. The stitch quality and breathable fabric held up all season."</p>
+              </div>
+              <div class="mt-6 pt-4 hairline-t flex items-center gap-3">
+                <div class="w-9 h-9 rounded-btn bg-zinc-800 flex items-center justify-center font-display font-bold text-xs text-volt">CJ</div>
+                <div>
+                  <p class="text-sm font-semibold text-white">Coach Johnson</p>
+                  <p class="text-xs text-zinc-500">Johannesburg FC</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-card bg-surface hairline p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-1 text-volt mb-4 text-xs">★★★★★</div>
+                <p class="text-sm text-zinc-300 leading-relaxed">"The real-time preview feature eliminated back-and-forth proofs. We saw our exact sponsor colors and numbers before paying a cent."</p>
+              </div>
+              <div class="mt-6 pt-4 hairline-t flex items-center gap-3">
+                <div class="w-9 h-9 rounded-btn bg-zinc-800 flex items-center justify-center font-display font-bold text-xs text-blue-400">ST</div>
+                <div>
+                  <p class="text-sm font-semibold text-white">Sarah Themba</p>
+                  <p class="text-xs text-zinc-500">Sports Manager</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-card bg-surface hairline p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-1 text-volt mb-4 text-xs">★★★★★</div>
+                <p class="text-sm text-zinc-300 leading-relaxed">"Best customer support I've experienced. Live chat helped us tweak our crest sizing and our full training pack arrived ahead of schedule."</p>
+              </div>
+              <div class="mt-6 pt-4 hairline-t flex items-center gap-3">
+                <div class="w-9 h-9 rounded-btn bg-zinc-800 flex items-center justify-center font-display font-bold text-xs text-emerald-400">TN</div>
+                <div>
+                  <p class="text-sm font-semibold text-white">Thabo Nkosi</p>
+                  <p class="text-xs text-zinc-500">Team Captain</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom CTA Banner -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <div class="rounded-card bg-gradient-to-r from-surface via-[#151926] to-surface hairline p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative overflow-hidden">
+            <div class="absolute right-0 top-0 w-72 h-72 bg-volt/10 blur-3xl rounded-full pointer-events-none"></div>
+            <div class="space-y-2 max-w-xl relative">
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">Ready to Outfit Your Squad?</h2>
+              <p class="text-sm sm:text-base text-zinc-400">Join hundreds of South African clubs, schools, and academies running custom SmartGear kits.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 relative">
+              <button onclick="switchStoreView('customizer')" class="px-6 py-3 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-sm transition-colors">
+                Start Customizing
+              </button>
+              <button onclick="toggleDrawer('chat-drawer')" class="px-6 py-3 rounded-btn bg-obsidian hover:bg-surfaceHover text-white font-semibold text-sm hairline transition-colors">
+                Chat With Support
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: PRODUCT CATALOG                                           -->
+      <!-- ================================================================= -->
+      <section id="view-catalog" class="store-view hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 hairline-b mb-8">
+            <div>
+              <h1 class="font-display font-bold text-3xl text-white">Product Catalog</h1>
+              <p id="catalog-count-label" class="text-sm text-zinc-400 mt-1">Showing 6 customizable products</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="sort-select" class="text-xs text-zinc-400">Sort by:</label>
+              <select id="sort-select" onchange="renderCatalog()" class="bg-surface hairline rounded-btn px-3 py-2 text-xs text-white focus:outline-none focus:border-volt">
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Sticky Left Filter Sidebar -->
+            <aside class="lg:col-span-3 lg:sticky lg:top-24 rounded-card bg-surface hairline p-5 space-y-6">
+              <div>
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-white mb-3">Search Gear</h2>
+                <div class="relative">
+                  <input id="catalog-search" type="text" oninput="renderCatalog()" placeholder="Search jerseys, boots..." class="w-full bg-obsidian hairline rounded-btn pl-9 pr-3 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-volt" />
+                  <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="font-display font-bold text-sm uppercase tracking-wider text-white mb-3">Categories</h3>
+                <div id="category-pills" class="space-y-1.5">
+                  <button onclick="setCategoryFilter('All')" data-cat="All" class="cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium bg-volt text-obsidian">
+                    <span>All Products</span>
+                    <span class="px-1.5 py-0.5 rounded bg-black/15 font-bold tabular-nums">6</span>
+                  </button>
+                  <button onclick="setCategoryFilter('Jerseys')" data-cat="Jerseys" class="cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium text-zinc-300 hover:bg-surfaceHover">
+                    <span>Jerseys</span>
+                    <span class="px-1.5 py-0.5 rounded bg-obsidian text-zinc-400 tabular-nums">2</span>
+                  </button>
+                  <button onclick="setCategoryFilter('Shoes')" data-cat="Shoes" class="cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium text-zinc-300 hover:bg-surfaceHover">
+                    <span>Shoes</span>
+                    <span class="px-1.5 py-0.5 rounded bg-obsidian text-zinc-400 tabular-nums">2</span>
+                  </button>
+                  <button onclick="setCategoryFilter('Gear')" data-cat="Gear" class="cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium text-zinc-300 hover:bg-surfaceHover">
+                    <span>Training Gear</span>
+                    <span class="px-1.5 py-0.5 rounded bg-obsidian text-zinc-400 tabular-nums">1</span>
+                  </button>
+                  <button onclick="setCategoryFilter('Hats')" data-cat="Hats" class="cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium text-zinc-300 hover:bg-surfaceHover">
+                    <span>Hats & Caps</span>
+                    <span class="px-1.5 py-0.5 rounded bg-obsidian text-zinc-400 tabular-nums">1</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="font-display font-bold text-sm uppercase tracking-wider text-white">Max Price (ZAR)</h3>
+                  <span id="price-range-val" class="text-xs font-bold text-volt tabular-nums">R2,500</span>
+                </div>
+                <input id="catalog-price-range" type="range" min="300" max="2500" step="100" value="2500" oninput="updatePriceLabel(this.value); renderCatalog();" class="w-full accent-[#CCFF00] cursor-pointer" />
+                <div class="flex justify-between text-[11px] text-zinc-500 tabular-nums mt-1">
+                  <span>R300</span>
+                  <span>R2,500</span>
+                </div>
+              </div>
+
+              <div class="pt-2 hairline-t">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="text-xs font-medium text-zinc-300">In Stock Only</span>
+                  <input id="catalog-stock-only" type="checkbox" onchange="renderCatalog()" class="w-4 h-4 rounded accent-[#CCFF00]" />
+                </label>
+              </div>
+
+              <button onclick="resetCatalogFilters()" class="w-full py-2 rounded-btn bg-obsidian hover:bg-surfaceHover hairline text-xs font-semibold text-zinc-300 transition-colors">
+                Reset All Filters
+              </button>
+            </aside>
+
+            <!-- Product Grid -->
+            <div id="catalog-products-grid" class="lg:col-span-9 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <!-- Populated dynamically -->
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3: INTERACTIVE PRODUCT CUSTOMIZER STUDIO                     -->
+      <!-- ================================================================= -->
+      <section id="view-customizer" class="store-view hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-6 hairline-b mb-8">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-volt/15 text-volt text-[11px] font-bold uppercase tracking-wider">Studio v2.6</span>
+                <span class="text-xs text-zinc-400">Real-Time Vector Kit Configurator</span>
+              </div>
+              <h1 id="customizer-product-title" class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Nike Custom Jersey 2024</h1>
+            </div>
+            <button onclick="switchStoreView('catalog')" class="text-xs font-semibold text-zinc-400 hover:text-white hairline px-3.5 py-2 rounded-btn bg-surface">
+              ← Change Base Product
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Sticky Live Preview Stage -->
+            <div class="lg:col-span-7 lg:sticky lg:top-24">
+              <div class="rounded-card bg-surface hairline overflow-hidden">
+                <!-- Stage Top Bar -->
+                <div class="px-5 py-3.5 hairline-b flex items-center justify-between bg-obsidian/50">
+                  <div class="flex items-center gap-2">
+                    <button id="btn-view-front" onclick="setStudioAngle('front')" class="px-3 py-1 rounded-[6px] text-xs font-semibold bg-volt text-obsidian">Front View</button>
+                    <button id="btn-view-back" onclick="setStudioAngle('back')" class="px-3 py-1 rounded-[6px] text-xs font-semibold text-zinc-400 hover:text-white">Back View</button>
+                  </div>
+                  <span class="text-xs text-zinc-400 font-medium">300 DPI Sublimation Ready</span>
+                </div>
+
+                <!-- Interactive Canvas -->
+                <div class="studio-gradient studio-grid-bg h-[420px] sm:h-[470px] flex flex-col items-center justify-center p-6 relative">
+                  <svg id="studio-jersey-svg" class="w-72 h-72 sm:w-80 sm:h-80 drop-shadow-[0_24px_34px_rgba(0,0,0,0.85)] transition-all duration-300" viewBox="0 0 260 260">
+                    <!-- Main Shirt Silhouette -->
+                    <path id="st-body" d="M72 34 L102 22 Q130 38 158 22 L188 34 L232 74 L208 106 L186 88 L186 232 L74 232 L74 88 L52 106 L28 74 Z" fill="#121216" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+                    <!-- Athletic Sash -->
+                    <path d="M74 122 L186 92 L186 138 L74 168 Z" fill="rgba(255,255,255,0.045)"/>
+                    <!-- Collar -->
+                    <path id="st-collar" d="M102 22 Q130 46 158 22 L152 33 Q130 53 108 33 Z" fill="#CCFF00"/>
+                    <!-- Sleeve Trim -->
+                    <path id="st-trim-l" d="M28 74 L52 106 L58 99 L34 67 Z" fill="#CCFF00"/>
+                    <path id="st-trim-r" d="M232 74 L208 106 L202 99 L226 67 Z" fill="#CCFF00"/>
+                    <!-- Side Ribbing -->
+                    <rect id="st-side-l" x="74" y="92" width="6" height="138" fill="#CCFF00"/>
+                    <rect id="st-side-r" x="180" y="92" width="6" height="138" fill="#CCFF00"/>
+
+                    <!-- FRONT ELEMENTS -->
+                    <g id="st-front-group">
+                      <!-- Crest Badge -->
+                      <g id="st-crest-group" transform="translate(154, 78)">
+                        <circle cx="0" cy="0" r="13" fill="rgba(0,0,0,0.45)" stroke="#CCFF00" stroke-width="2"/>
+                        <polygon id="st-crest-icon" points="0,-7 6,0 0,7 -6,0" fill="#CCFF00"/>
+                      </g>
+                      <!-- Sponsor / Team Name -->
+                      <text id="st-front-team" x="130" y="122" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="14" fill="#FFFFFF" letter-spacing="2">SMARTGEAR FC</text>
+                      <!-- Front Chest Number -->
+                      <text id="st-front-num" x="130" y="166" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="44" fill="#FFFFFF">10</text>
+                    </g>
+
+                    <!-- BACK ELEMENTS -->
+                    <g id="st-back-group" class="hidden">
+                      <text id="st-back-name" x="130" y="84" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="17" fill="#FFFFFF" letter-spacing="3">NKOSI</text>
+                      <text id="st-back-num" x="130" y="168" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="78" fill="#FFFFFF" letter-spacing="-2">10</text>
+                    </g>
+                  </svg>
+
+                  <div class="mt-3 flex items-center gap-4 text-xs text-zinc-400">
+                    <span>Fabric: <strong class="text-zinc-200">Pro AeroMesh 165gsm</strong></span>
+                    <span>•</span>
+                    <span>Print: <strong class="text-zinc-200">Heat-Fused Vinyl</strong></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Customization Controls -->
+            <div class="lg:col-span-5 space-y-5">
+              
+              <!-- Step 1: Primary & Trim Colors -->
+              <div class="rounded-card bg-surface hairline p-5 space-y-4">
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-white">1. Kit Colorway</h2>
+                
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-2">Primary Base Color</label>
+                  <div class="flex flex-wrap gap-2.5">
+                    <button onclick="updateStudioPrimary('#121216', '#FFFFFF')" class="w-9 h-9 rounded-btn bg-[#121216] border-2 border-volt shadow-md" title="Obsidian Black"></button>
+                    <button onclick="updateStudioPrimary('#1D4ED8', '#FFFFFF')" class="w-9 h-9 rounded-btn bg-blue-700 border border-white/20" title="Cobalt Blue"></button>
+                    <button onclick="updateStudioPrimary('#DC2626', '#FFFFFF')" class="w-9 h-9 rounded-btn bg-red-600 border border-white/20" title="Crimson Red"></button>
+                    <button onclick="updateStudioPrimary('#047857', '#FFFFFF')" class="w-9 h-9 rounded-btn bg-emerald-700 border border-white/20" title="Pitch Emerald"></button>
+                    <button onclick="updateStudioPrimary('#F4F4F5', '#09090B')" class="w-9 h-9 rounded-btn bg-zinc-100 border border-zinc-400" title="Away White"></button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-2">Trim & Collar Accent</label>
+                  <div class="flex flex-wrap gap-2.5">
+                    <button onclick="updateStudioAccent('#CCFF00')" class="w-8 h-8 rounded-btn bg-volt border border-black/30" title="Volt Lime"></button>
+                    <button onclick="updateStudioAccent('#3B82F6')" class="w-8 h-8 rounded-btn bg-blue-500 border border-white/20" title="Electric Blue"></button>
+                    <button onclick="updateStudioAccent('#FACC15')" class="w-8 h-8 rounded-btn bg-yellow-400 border border-black/30" title="Championship Gold"></button>
+                    <button onclick="updateStudioAccent('#F43F5E')" class="w-8 h-8 rounded-btn bg-rose-500 border border-white/20" title="Hyper Coral"></button>
+                    <button onclick="updateStudioAccent('#FFFFFF')" class="w-8 h-8 rounded-btn bg-white border border-zinc-400" title="Pure White"></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 2: Player Name, Number & Club Text -->
+              <div class="rounded-card bg-surface hairline p-5 space-y-4">
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-white">2. Squad Personalization</h2>
+                
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="col-span-2">
+                    <label for="st-input-name" class="block text-xs text-zinc-400 mb-1.5">Player Name (Back)</label>
+                    <input id="st-input-name" type="text" maxlength="14" value="NKOSI" oninput="updateStudioText()" class="w-full bg-obsidian hairline rounded-btn px-3 py-2 text-sm text-white uppercase font-display tracking-wider focus:outline-none focus:border-volt" />
+                  </div>
+                  <div>
+                    <label for="st-input-num" class="block text-xs text-zinc-400 mb-1.5">Number</label>
+                    <input id="st-input-num" type="text" maxlength="2" value="10" oninput="updateStudioText()" class="w-full bg-obsidian hairline rounded-btn px-3 py-2 text-sm text-white text-center font-display font-bold focus:outline-none focus:border-volt" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="st-input-team" class="block text-xs text-zinc-400 mb-1.5">Club / Sponsor Chest Text</label>
+                  <input id="st-input-team" type="text" maxlength="18" value="SMARTGEAR FC" oninput="updateStudioText()" class="w-full bg-obsidian hairline rounded-btn px-3 py-2 text-sm text-white uppercase focus:outline-none focus:border-volt" />
+                </div>
+
+                <!-- Size Selector -->
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1.5">Fit & Size</label>
+                  <div class="grid grid-cols-5 gap-2">
+                    <button onclick="selectStudioSize(this, 'S')" class="st-size-btn py-2 rounded-btn bg-obsidian hairline text-xs font-bold text-zinc-400 hover:text-white">S</button>
+                    <button onclick="selectStudioSize(this, 'M')" class="st-size-btn py-2 rounded-btn bg-obsidian hairline text-xs font-bold text-zinc-400 hover:text-white">M</button>
+                    <button onclick="selectStudioSize(this, 'L')" class="st-size-btn py-2 rounded-btn bg-volt text-obsidian text-xs font-bold">L</button>
+                    <button onclick="selectStudioSize(this, 'XL')" class="st-size-btn py-2 rounded-btn bg-obsidian hairline text-xs font-bold text-zinc-400 hover:text-white">XL</button>
+                    <button onclick="selectStudioSize(this, '2XL')" class="st-size-btn py-2 rounded-btn bg-obsidian hairline text-xs font-bold text-zinc-400 hover:text-white">2XL</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 3: Pricing & Add to Cart -->
+              <div class="rounded-card bg-surface hairline p-5 space-y-4">
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex justify-between text-zinc-400">
+                    <span>Base Garment</span>
+                    <span id="st-base-price" class="tabular-nums text-zinc-200">R899.99</span>
+                  </div>
+                  <div class="flex justify-between text-zinc-400">
+                    <span>Custom Name & Number Print</span>
+                    <span class="tabular-nums text-emerald-400">+ R120.00</span>
+                  </div>
+                  <div class="flex justify-between text-base font-display font-bold text-white pt-2 hairline-t">
+                    <span>Total Unit Price</span>
+                    <span id="st-total-price" class="tabular-nums text-volt">R1,019.99</span>
+                  </div>
+                </div>
+
+                <button onclick="addCustomizedItemToCart()" class="w-full py-3.5 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-sm tracking-wide transition-all shadow-[0_0_20px_rgba(204,255,0,0.2)] flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                  </svg>
+                  <span>ADD CUSTOM GEAR TO CART</span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: MY ORDERS & TRACKING                                      -->
+      <!-- ================================================================= -->
+      <section id="view-orders" class="store-view hidden">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-6 hairline-b mb-8">
+            <div>
+              <h1 class="font-display font-bold text-3xl text-white">My Orders</h1>
+              <p class="text-sm text-zinc-400 mt-1">Track production milestones and courier dispatches across South Africa</p>
+            </div>
+            <button onclick="toggleEmptyOrdersState()" class="px-3.5 py-2 rounded-btn bg-surface hover:bg-surfaceHover hairline text-xs font-semibold text-zinc-300">
+              Toggle Empty State Preview
+            </button>
+          </div>
+
+          <!-- Populated Orders List -->
+          <div id="orders-populated-list" class="space-y-5">
+            <!-- Order 1 -->
+            <div class="rounded-card bg-surface hairline p-6">
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 hairline-b">
+                <div>
+                  <div class="flex items-center gap-2.5">
+                    <span class="font-display font-bold text-base text-white">Order #SG-2026-8841</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30">In Production</span>
+                  </div>
+                  <p class="text-xs text-zinc-400 mt-1">Placed on 07 Dec 2026 • Johannesburg Dispatch</p>
+                </div>
+                <div class="text-right">
+                  <p class="font-display font-bold text-lg text-white tabular-nums">R2,319.98</p>
+                  <p class="text-xs text-zinc-500">2 Customized Items</p>
+                </div>
+              </div>
+
+              <!-- Progress Stepper -->
+              <div class="py-5">
+                <div class="grid grid-cols-4 gap-2 text-xs">
+                  <div class="space-y-1.5">
+                    <div class="h-1.5 rounded-full bg-volt"></div>
+                    <p class="font-semibold text-white">Confirmed</p>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="h-1.5 rounded-full bg-volt"></div>
+                    <p class="font-semibold text-volt">In Production</p>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="h-1.5 rounded-full bg-zinc-800"></div>
+                    <p class="text-zinc-500">Shipped</p>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="h-1.5 rounded-full bg-zinc-800"></div>
+                    <p class="text-zinc-500">Delivered</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 hairline-t flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+                <span>Items: <strong class="text-zinc-200">Nike Custom Jersey 2024 (#10 NKOSI)</strong>, <strong class="text-zinc-200">Adidas Soccer Shoe Pro</strong></span>
+                <button onclick="toggleDrawer('chat-drawer')" class="text-volt hover:underline font-semibold">Ask Production Team →</button>
+              </div>
+            </div>
+
+            <!-- Order 2 -->
+            <div class="rounded-card bg-surface hairline p-6">
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 hairline-b">
+                <div>
+                  <div class="flex items-center gap-2.5">
+                    <span class="font-display font-bold text-base text-white">Order #SG-2026-8719</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Delivered</span>
+                  </div>
+                  <p class="text-xs text-zinc-400 mt-1">Delivered 24 Nov 2026 • Sandton, Johannesburg</p>
+                </div>
+                <div class="text-right">
+                  <p class="font-display font-bold text-lg text-white tabular-nums">R1,999.99</p>
+                  <p class="text-xs text-zinc-500">1 Team Training Pack</p>
+                </div>
+              </div>
+              <div class="pt-4 flex items-center justify-between text-xs text-zinc-400">
+                <span>Sports Training Gear Set (Club Crest Embroidery)</span>
+                <button onclick="switchStoreView('customizer')" class="text-zinc-200 hover:text-volt font-semibold">Reorder Custom Kit →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State Preview (Toggled via button) -->
+          <div id="orders-empty-state" class="hidden rounded-card bg-surface hairline p-14 text-center max-w-lg mx-auto">
+            <div class="w-14 h-14 rounded-card bg-obsidian hairline flex items-center justify-center mx-auto mb-4 text-zinc-400">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              </svg>
+            </div>
+            <h2 class="font-display font-bold text-xl text-white">No Orders Yet</h2>
+            <p class="text-sm text-zinc-400 mt-1.5 mb-6">You haven't placed any custom team gear orders yet.</p>
+            <button onclick="switchStoreView('catalog')" class="px-6 py-3 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-sm">
+              Start Shopping
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Storefront Footer -->
+    <footer class="hairline-t bg-obsidian mt-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-[6px] bg-volt flex items-center justify-center text-obsidian font-bold text-xs">⚡</div>
+              <span class="font-display font-bold text-lg text-white">SmartGear</span>
+            </div>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Your one-stop performance studio for custom sports equipment and pro team apparel across South Africa.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-white mb-3">Platform</h3>
+            <ul class="space-y-2 text-xs text-zinc-400">
+              <li><button onclick="switchStoreView('home')" class="hover:text-volt">Home</button></li>
+              <li><button onclick="switchStoreView('catalog')" class="hover:text-volt">Products Catalog</button></li>
+              <li><button onclick="switchStoreView('customizer')" class="hover:text-volt">Customizer Studio</button></li>
+              <li><button onclick="switchStoreView('orders')" class="hover:text-volt">Order Tracking</button></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-white mb-3">Support</h3>
+            <ul class="space-y-2 text-xs text-zinc-400">
+              <li><button onclick="toggleDrawer('chat-drawer')" class="hover:text-volt">SignalR Live Chat</button></li>
+              <li><span class="text-zinc-500">Sizing & Sublimation Guide</span></li>
+              <li><span class="text-zinc-500">Privacy Policy (POPIA)</span></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-white mb-3">Johannesburg HQ</h3>
+            <ul class="space-y-2 text-xs text-zinc-400">
+              <li>support@smartgear.com</li>
+              <li class="tabular-nums">+27 (0) 11 234 5678</li>
+              <li>Johannesburg, Gauteng, South Africa</li>
+            </ul>
+          </div>
+        </div>
+        <div class="mt-10 pt-6 hairline-t flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+          <p>© 2026 SmartGear Online (ASP.NET Core 8.0 MVC Redesign). All rights reserved.</p>
+          <p>Currency: South African Rand (ZAR)</p>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+  <!-- END STOREFRONT SHELL -->
+
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 5: ADMIN WORKSPACE (DEDICATED LEFT-SIDEBAR SHELL)                -->
+  <!-- ===================================================================== -->
+  <div id="admin-shell" class="hidden min-h-screen flex flex-col lg:flex-row bg-obsidian">
+    
+    <!-- Dedicated Admin Left Sidebar -->
+    <aside class="w-full lg:w-64 bg-surface hairline-r flex flex-col justify-between shrink-0">
+      <div>
+        <!-- Admin Brand Header -->
+        <div class="h-16 px-5 hairline-b flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-btn bg-volt text-obsidian font-bold flex items-center justify-center text-sm">⚡</div>
+            <div>
+              <span class="font-display font-bold text-sm text-white block leading-none">SmartGear</span>
+              <span class="text-[10px] font-semibold uppercase tracking-widest text-blue-400">Admin Console</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Navigation Links -->
+        <nav class="p-3 space-y-1">
+          <button onclick="switchAdminTab('dashboard')" data-admin-tab="dashboard" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-btn text-xs font-semibold bg-volt text-obsidian">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="3" width="7" height="9"></rect>
+              <rect x="14" y="3" width="7" height="5"></rect>
+              <rect x="14" y="12" width="7" height="9"></rect>
+              <rect x="3" y="16" width="7" height="5"></rect>
+            </svg>
+            <span>Dashboard Overview</span>
+          </button>
+
+          <button onclick="switchAdminTab('inventory')" data-admin-tab="inventory" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-btn text-xs font-semibold text-zinc-400 hover:text-white hover:bg-surfaceHover">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            </svg>
+            <span>Inventory Management</span>
+          </button>
+
+          <button onclick="toggleDrawer('chat-drawer')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-btn text-xs font-semibold text-zinc-400 hover:text-white hover:bg-surfaceHover">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Live Support Desk</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]">SignalR</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Return to Storefront -->
+      <div class="p-4 hairline-t space-y-3">
+        <div class="px-3 py-2 rounded-btn bg-obsidian hairline">
+          <p class="text-xs font-semibold text-white">admin@smartgear.com</p>
+          <p class="text-[11px] text-zinc-500">ASP.NET Identity • Admin</p>
+        </div>
+        <button onclick="exitAdminWorkspace()" class="w-full py-2.5 px-3 rounded-btn bg-surfaceHover hover:bg-zinc-800 hairline text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors">
+          <span>← Back to Storefront</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Admin Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      
+      <!-- Top Admin Bar -->
+      <header class="h-16 px-6 hairline-b bg-obsidian/90 flex items-center justify-between">
+        <div>
+          <h1 id="admin-page-heading" class="font-display font-bold text-lg text-white">Admin Dashboard</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-btn">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+            <span>InventoryHub Connected</span>
+          </span>
+          <button onclick="exitAdminWorkspace()" class="lg:hidden px-3 py-1.5 rounded-btn bg-surface hairline text-xs text-white">Storefront</button>
+        </div>
+      </header>
+
+      <!-- TAB A: ADMIN DASHBOARD OVERVIEW -->
+      <div id="admin-view-dashboard" class="p-6 space-y-6 max-w-7xl w-full mx-auto">
+        
+        <!-- Header & Timeframe Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <p class="text-sm text-zinc-400">Business overview & real-time ZAR sales telemetry</p>
+          <div class="inline-flex p-1 rounded-btn bg-surface hairline">
+            <button onclick="setAdminTimeframe(this, 'month')" class="tf-btn px-3 py-1.5 rounded-[6px] text-xs font-semibold bg-volt text-obsidian">This Month</button>
+            <button onclick="setAdminTimeframe(this, 'quarter')" class="tf-btn px-3 py-1.5 rounded-[6px] text-xs font-semibold text-zinc-400 hover:text-white">This Quarter</button>
+            <button onclick="setAdminTimeframe(this, 'year')" class="tf-btn px-3 py-1.5 rounded-[6px] text-xs font-semibold text-zinc-400 hover:text-white">This Year</button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="rounded-card bg-surface hairline p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-0.5 bg-volt"></div>
+            <p class="text-xs font-medium text-zinc-400">Total Revenue</p>
+            <p id="kpi-revenue" class="font-display font-bold text-2xl text-white tabular-nums mt-2">R48,920.00</p>
+            <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1">↑ 12.4% vs prior period</p>
+          </div>
+
+          <div class="rounded-card bg-surface hairline p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-0.5 bg-cobalt"></div>
+            <p class="text-xs font-medium text-zinc-400">Total Orders</p>
+            <p id="kpi-orders" class="font-display font-bold text-2xl text-white tabular-nums mt-2">38</p>
+            <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1">↑ 8.1% vs prior period</p>
+          </div>
+
+          <div class="rounded-card bg-surface hairline p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-0.5 bg-amber-400"></div>
+            <p class="text-xs font-medium text-zinc-400">Active Clubs / Customers</p>
+            <p id="kpi-customers" class="font-display font-bold text-2xl text-white tabular-nums mt-2">19</p>
+            <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1">↑ 5 new this month</p>
+          </div>
+
+          <div class="rounded-card bg-surface hairline p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-0.5 bg-emerald-400"></div>
+            <p class="text-xs font-medium text-zinc-400">Avg. Order Value</p>
+            <p id="kpi-aov" class="font-display font-bold text-2xl text-white tabular-nums mt-2">R1,287.36</p>
+            <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1">↑ 3.2% custom bundle lift</p>
+          </div>
+        </div>
+
+        <!-- Middle Grid: Revenue SVG Chart + Orders By Status -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Dark Revenue Telemetry Chart -->
+          <div class="lg:col-span-8 rounded-card bg-surface hairline p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="font-display font-bold text-base text-white">Revenue & Order Velocity</h2>
+                <p class="text-xs text-zinc-400">ZAR gross sales trajectory</p>
+              </div>
+              <div class="flex items-center gap-4 text-xs">
+                <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2.5 h-2.5 rounded-sm bg-volt"></span> Revenue (ZAR)</span>
+                <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2.5 h-2.5 rounded-sm bg-cobalt"></span> Orders</span>
+              </div>
+            </div>
+
+            <!-- Clean Dark SVG Bar/Area Chart -->
+            <div class="w-full h-56 bg-obsidian/60 rounded-[10px] hairline p-4 flex items-end justify-between gap-2 sm:gap-4 relative">
+              <!-- Dashed Horizontal Gridlines -->
+              <div class="absolute inset-x-4 top-6 border-b border-dashed border-white/10"></div>
+              <div class="absolute inset-x-4 top-1/2 border-b border-dashed border-white/10"></div>
+              <div class="absolute inset-x-4 bottom-10 border-b border-dashed border-white/10"></div>
+
+              <!-- Bars -->
+              <div class="flex-1 flex flex-col items-center gap-2 z-10 h-full justify-end">
+                <div class="w-full max-w-[36px] bg-volt/85 hover:bg-volt rounded-t-[4px] transition-all" style="height: 42%" title="Wk 1: R6,400"></div>
+                <span class="text-[11px] text-zinc-500">Wk 1</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-2 z-10 h-full justify-end">
+                <div class="w-full max-w-[36px] bg-volt/85 hover:bg-volt rounded-t-[4px] transition-all" style="height: 58%" title="Wk 2: R8,900"></div>
+                <span class="text-[11px] text-zinc-500">Wk 2</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-2 z-10 h-full justify-end">
+                <div class="w-full max-w-[36px] bg-volt/85 hover:bg-volt rounded-t-[4px] transition-all" style="height: 49%" title="Wk 3: R7,250"></div>
+                <span class="text-[11px] text-zinc-500">Wk 3</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-2 z-10 h-full justify-end">
+                <div class="w-full max-w-[36px] bg-volt/85 hover:bg-volt rounded-t-[4px] transition-all" style="height: 76%" title="Wk 4: R11,800"></div>
+                <span class="text-[11px] text-zinc-500">Wk 4</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-2 z-10 h-full justify-end">
+                <div class="w-full max-w-[36px] bg-volt hover:bg-volt rounded-t-[4px] shadow-[0_0_15px_rgba(204,255,0,0.3)] transition-all" style="height: 92%" title="Current: R14,570"></div>
+                <span class="text-[11px] text-volt font-semibold">Now</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Orders By Status (Clean Horizontal Rows) -->
+          <div class="lg:col-span-4 rounded-card bg-surface hairline p-5 flex flex-col justify-between">
+            <div>
+              <h2 class="font-display font-bold text-base text-white mb-1">Orders by Status</h2>
+              <p class="text-xs text-zinc-400 mb-5">Live fulfillment pipeline</p>
+
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Pending</span>
+                    <span class="font-bold text-white tabular-nums">4</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-obsidian overflow-hidden"><div class="h-full bg-amber-400 w-[18%]"></div></div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Confirmed</span>
+                    <span class="font-bold text-white tabular-nums">7</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-obsidian overflow-hidden"><div class="h-full bg-sky-400 w-[30%]"></div></div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-blue-500"></span> In Production</span>
+                    <span class="font-bold text-white tabular-nums">12</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-obsidian overflow-hidden"><div class="h-full bg-blue-500 w-[52%]"></div></div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Shipped</span>
+                    <span class="font-bold text-white tabular-nums">6</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-obsidian overflow-hidden"><div class="h-full bg-emerald-400 w-[26%]"></div></div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-zinc-400"></span> Delivered</span>
+                    <span class="font-bold text-white tabular-nums">9</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-obsidian overflow-hidden"><div class="h-full bg-zinc-400 w-[40%]"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="switchAdminTab('inventory')" class="mt-6 w-full py-2.5 rounded-btn bg-obsidian hover:bg-surfaceHover hairline text-xs font-semibold text-white transition-colors">
+              Manage Stock & Orders →
+            </button>
+          </div>
+        </div>
+
+        <!-- Dark-Header Top Selling Products Table (Fixes White Header Glare) -->
+        <div class="rounded-card bg-surface hairline overflow-hidden">
+          <div class="px-5 py-4 hairline-b flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-white">Top Selling Custom Products</h2>
+            <span class="text-xs text-zinc-400">Dark Translucent Table Header Fix</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="sg-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Units Sold</th>
+                  <th>Revenue (ZAR)</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="font-semibold text-white">Nike Custom Jersey 2024</td>
+                  <td><span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 text-xs">Jerseys</span></td>
+                  <td class="tabular-nums">24</td>
+                  <td class="tabular-nums font-semibold text-white">R21,599.76</td>
+                  <td class="text-emerald-400 text-xs font-semibold">↑ +18%</td>
+                </tr>
+                <tr>
+                  <td class="font-semibold text-white">Adidas Soccer Shoe Professional</td>
+                  <td><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-xs">Shoes</span></td>
+                  <td class="tabular-nums">11</td>
+                  <td class="tabular-nums font-semibold text-white">R14,299.89</td>
+                  <td class="text-emerald-400 text-xs font-semibold">↑ +9%</td>
+                </tr>
+                <tr>
+                  <td class="font-semibold text-white">Sports Training Gear Set</td>
+                  <td><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 text-xs">Gear</span></td>
+                  <td class="tabular-nums">6</td>
+                  <td class="tabular-nums font-semibold text-white">R11,999.94</td>
+                  <td class="text-zinc-400 text-xs">Steady</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB B: INVENTORY MANAGEMENT -->
+      <div id="admin-view-inventory" class="hidden p-6 space-y-6 max-w-7xl w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display font-bold text-xl text-white">Inventory Management</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Live EF Core catalog stock levels • Broadcasts updates via InventoryHub</p>
+          </div>
+          <button onclick="showToast('Add Product modal triggered (ASP.NET MVC /Admin/AddProduct)')" class="px-4 py-2.5 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-xs flex items-center gap-1.5">
+            <span>+ Add New Product</span>
+          </button>
+        </div>
+
+        <div class="rounded-card bg-surface hairline overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="sg-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price (ZAR)</th>
+                  <th>Stock Level</th>
+                  <th>Status</th>
+                  <th>Quick Stock Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-inventory-tbody">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <!-- END ADMIN SHELL -->
+
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER CART DRAWER                                                -->
+  <!-- ===================================================================== -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleDrawer('cart-drawer')" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-surface hairline-l shadow-2xl flex flex-col">
+      <div class="h-16 px-5 hairline-b flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h2 class="font-display font-bold text-lg text-white">Shopping Cart</h2>
+          <span id="drawer-cart-count" class="px-2 py-0.5 rounded bg-volt text-obsidian font-bold text-xs tabular-nums">2</span>
+        </div>
+        <button onclick="toggleDrawer('cart-drawer')" class="p-2 rounded-btn hover:bg-surfaceHover text-zinc-400 hover:text-white" aria-label="Close Cart">✕</button>
+      </div>
+
+      <!-- Cart Items -->
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Promo Code & Totals -->
+      <div class="p-5 hairline-t bg-obsidian/90 space-y-4">
+        <div class="flex gap-2">
+          <input id="promo-code-input" type="text" placeholder="Promo code (try SMART10)" class="flex-1 bg-surface hairline rounded-btn px-3 py-2 text-xs text-white uppercase placeholder-zinc-500 focus:outline-none focus:border-volt" />
+          <button onclick="applyPromoCode()" class="px-4 py-2 rounded-btn bg-surfaceHover hover:bg-zinc-700 hairline text-xs font-semibold text-white">Apply</button>
+        </div>
+        <p id="promo-feedback" class="text-[11px] text-emerald-400 hidden">✓ Discount SMART10 applied (10% off)</p>
+
+        <div class="space-y-1.5 text-xs">
+          <div class="flex justify-between text-zinc-400">
+            <span>Subtotal</span>
+            <span id="cart-subtotal" class="tabular-nums text-zinc-200">R2,199.98</span>
+          </div>
+          <div id="cart-discount-row" class="hidden flex justify-between text-emerald-400">
+            <span>Promo Discount (10%)</span>
+            <span id="cart-discount-val" class="tabular-nums">-R220.00</span>
+          </div>
+          <div class="flex justify-between text-zinc-400">
+            <span>Courier Delivery (SA)</span>
+            <span class="tabular-nums text-emerald-400">FREE</span>
+          </div>
+          <div class="flex justify-between text-base font-display font-bold text-white pt-2 hairline-t">
+            <span>Total (ZAR)</span>
+            <span id="cart-total" class="tabular-nums text-volt">R2,199.98</span>
+          </div>
+        </div>
+
+        <button onclick="checkoutCart()" class="w-full py-3.5 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-sm tracking-wide transition-all">
+          PROCEED TO CHECKOUT →
+        </button>
+      </div>
+    </aside>
+  </div>
+
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER SIGNALR LIVE SUPPORT CHAT DRAWER                           -->
+  <!-- ===================================================================== -->
+  <div id="chat-drawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleDrawer('chat-drawer')" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-surface hairline-l shadow-2xl flex flex-col">
+      <!-- Chat Header -->
+      <div class="h-16 px-5 hairline-b flex items-center justify-between bg-obsidian/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-btn bg-cobalt/20 border border-blue-500/30 text-blue-400 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-sm text-white">Live Team Support</h2>
+            <p class="text-[11px] text-emerald-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+              <span>SignalR Connected • Johannesburg</span>
+            </p>
+          </div>
+        </div>
+        <button onclick="toggleDrawer('chat-drawer')" class="p-2 rounded-btn hover:bg-surfaceHover text-zinc-400 hover:text-white" aria-label="Close Chat">✕</button>
+      </div>
+
+      <!-- Chat Messages Stream -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="flex flex-col items-start max-w-[85%]">
+          <span class="text-[10px] text-zinc-500 mb-1">SmartGear Kit Specialist • Just now</span>
+          <div class="rounded-card rounded-tl-none bg-obsidian hairline px-3.5 py-2.5 text-xs text-zinc-200 leading-relaxed">
+            Sawubona! Welcome to SmartGear Online Johannesburg. Need help with bulk team sizing, vector crest uploads, or order tracking?
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Input Form -->
+      <form onsubmit="sendChatMessage(event)" class="p-4 hairline-t bg-obsidian/90 flex gap-2">
+        <input id="chat-input" type="text" placeholder="Message SmartGear support..." class="flex-1 bg-surface hairline rounded-btn px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-volt" required />
+        <button type="submit" class="px-4 py-2.5 rounded-btn bg-volt hover:bg-voltHover text-obsidian font-bold text-xs transition-colors">
+          Send
+        </button>
+      </form>
+    </aside>
+  </div>
+
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT STATE & INTERACTIVITY                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // Mock Product Catalog (Matches ASP.NET Core Seed Data + Expanded Pro Items)
+    const products = [
+      {
+        id: 1,
+        name: "Nike Custom Jersey 2024",
+        category: "Jerseys",
+        price: 899.99,
+        stock: 50,
+        featured: true,
+        desc: "Match-grade breathable AeroMesh jersey with personalized squad name, number, and crest.",
+        accent: "#3B82F6",
+        svgType: "jersey"
+      },
+      {
+        id: 2,
+        name: "Adidas Soccer Shoe Professional",
+        category: "Shoes",
+        price: 1299.99,
+        stock: 35,
+        featured: true,
+        desc: "Lightweight firm-ground boots with custom heel colorway and laser-etched squad initials.",
+        accent: "#EF4444",
+        svgType: "shoe"
+      },
+      {
+        id: 3,
+        name: "Sports Training Gear Set",
+        category: "Gear",
+        price: 1999.99,
+        stock: 20,
+        featured: true,
+        desc: "Complete club training bundle with embroidered team badge, cones, bibs, and match ball.",
+        accent: "#CCFF00",
+        svgType: "gear"
+      },
+      {
+        id: 4,
+        name: "AeroStrike Away Kit '26",
+        category: "Jerseys",
+        price: 949.99,
+        stock: 42,
+        featured: false,
+        desc: "Moisture-wicking away strip engineered for high-tempo tournament play.",
+        accent: "#10B981",
+        svgType: "jersey"
+      },
+      {
+        id: 5,
+        name: "Velocity Turf Trainer Pro",
+        category: "Shoes",
+        price: 1149.99,
+        stock: 14,
+        featured: false,
+        desc: "High-traction synthetic turf trainer designed for Johannesburg 5-a-side pitches.",
+        accent: "#F59E0B",
+        svgType: "shoe"
+      },
+      {
+        id: 6,
+        name: "Sideline Coach Performance Cap",
+        category: "Hats",
+        price: 349.99,
+        stock: 0,
+        featured: false,
+        desc: "Structured UV-shield cap with 3D puff-embroidered club emblem.",
+        accent: "#8B5CF6",
+        svgType: "hat"
+      }
+    ];
+
+    // Cart State
+    let cart = [
+      {
+        id: 1,
+        name: "Nike Custom Jersey 2024",
+        price: 1019.99,
+        qty: 1,
+        customSpec: "Obsidian/Volt • #10 NKOSI • Size L"
+      },
+      {
+        id: 2,
+        name: "Adidas Soccer Shoe Professional",
+        price: 1299.99,
+        qty: 1,
+        customSpec: "Crimson Trim • Initials 'TN' • UK 9"
+      }
+    ];
+
+    let promoDiscount = 0;
+    let activeCategory = "All";
+    let studioBasePrice = 899.99;
+    let studioSelectedSize = "L";
+
+    // Helper: Format ZAR Currency
+    function formatZAR(amount) {
+      return "R" + amount.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Helper: Generate Studio Product Vector Art
+    function getProductIllustration(type, accent) {
+      if (type === "jersey") {
+        return `
+          <svg class="w-40 h-40 drop-shadow-[0_14px_20px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform duration-300" viewBox="0 0 240 240">
+            <path d="M68 32 L95 22 Q120 36 145 22 L172 32 L212 68 L190 96 L170 80 L170 212 L70 212 L70 80 L50 96 L28 68 Z" fill="#18181B" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+            <path d="M95 22 Q120 42 145 22 L140 31 Q120 48 100 31 Z" fill="${accent}"/>
+            <rect x="70" y="85" width="5" height="125" fill="${accent}"/>
+            <rect x="165" y="85" width="5" height="125" fill="${accent}"/>
+            <text x="120" y="148" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="44" fill="#FFFFFF">10</text>
+          </svg>`;
+      }
+      if (type === "shoe") {
+        return `
+          <svg class="w-44 h-40 drop-shadow-[0_14px_20px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform duration-300" viewBox="0 0 240 180">
+            <path d="M25 120 Q45 75 95 75 L130 48 L155 75 Q195 82 215 112 L215 132 L25 132 Z" fill="#18181B" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+            <path d="M25 124 L215 124 L215 135 L25 135 Z" fill="${accent}"/>
+            <path d="M85 82 L115 118 M105 78 L135 118 M125 74 L155 118" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="55" cy="142" r="5" fill="${accent}"/>
+            <circle cx="115" cy="142" r="5" fill="${accent}"/>
+            <circle cx="185" cy="142" r="5" fill="${accent}"/>
+          </svg>`;
+      }
+      if (type === "gear") {
+        return `
+          <svg class="w-40 h-40 drop-shadow-[0_14px_20px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform duration-300" viewBox="0 0 240 200">
+            <rect x="35" y="65" width="170" height="95" rx="18" fill="#18181B" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+            <path d="M80 65 L80 42 Q120 30 160 42 L160 65" fill="none" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
+            <rect x="35" y="105" width="170" height="10" fill="${accent}"/>
+            <circle cx="120" cy="110" r="18" fill="#09090B" stroke="${accent}" stroke-width="3"/>
+          </svg>`;
+      }
+      return `
+        <svg class="w-40 h-40 drop-shadow-[0_14px_20px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform duration-300" viewBox="0 0 240 180">
+          <path d="M55 115 Q55 55 120 55 Q185 55 185 115 Z" fill="#18181B" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+          <path d="M40 115 L215 115 Q205 130 175 130 L40 125 Z" fill="${accent}"/>
+          <circle cx="120" cy="88" r="10" fill="${accent}"/>
+        </svg>`;
+    }
+
+    // Build Product Card HTML
+    function createProductCard(product) {
+      const inStock = product.stock > 0;
+      return `
+        <article class="group rounded-card bg-surface hairline overflow-hidden flex flex-col justify-between hover:border-white/20 transition-all">
+          <div>
+            <!-- 4:5 Studio Image Frame -->
+            <div class="h-64 studio-gradient relative flex items-center justify-center p-6 hairline-b overflow-hidden">
+              <span class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-[6px] bg-obsidian/80 hairline text-[11px] font-semibold text-zinc-300">
+                ${product.category}
+              </span>
+              <span class="absolute top-3.5 right-3.5 flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-obsidian/80 hairline text-[11px] ${inStock ? 'text-emerald-400' : 'text-rose-400'}">
+                <span class="w-1.5 h-1.5 rounded-full ${inStock ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+                ${inStock ? `${product.stock} in stock` : 'Out of stock'}
+              </span>
+              ${getProductIllustration(product.svgType, product.accent)}
+            </div>
+
+            <!-- Card Copy -->
+            <div class="p-5">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-display font-bold text-lg text-white leading-snug">${product.name}</h3>
+              </div>
+              <p class="text-xs text-zinc-400 mt-2 line-clamp-2 leading-relaxed">${product.desc}</p>
+              <p class="font-display font-bold text-xl text-volt tabular-nums mt-4">${formatZAR(product.price)}</p>
+            </div>
+          </div>
+
+          <!-- Unified Action Footer -->
+          <div class="px-5 pb-5 pt-2 grid grid-cols-2 gap-2.5">
+            <button onclick="quickAddBaseProduct(${product.id})" ${!inStock ? 'disabled' : ''} class="py-2.5 px-3 rounded-btn bg-obsidian hover:bg-surfaceHover hairline text-xs font-semibold text-zinc-200 transition-colors disabled:opacity-40">
+              + Quick Add
+            </button>
+            <button onclick="openProductInCustomizer(${product.id})" ${!inStock ? 'disabled' : ''} class="py-2.5 px-3 rounded-btn bg-volt hover:bg-voltHover text-obsidian text-xs font-bold transition-colors disabled:opacity-40">
+              Customize →
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    // Render Featured Products on Home
+    function renderFeaturedProducts() {
+      const container = document.getElementById("featured-products-grid");
+      const featured = products.filter(p => p.featured);
+      container.innerHTML = featured.map(createProductCard).join("");
+    }
+
+    // Render Catalog Grid with Filters
+    function renderCatalog() {
+      const searchVal = document.getElementById("catalog-search").value.toLowerCase().trim();
+      const maxPrice = parseFloat(document.getElementById("catalog-price-range").value);
+      const stockOnly = document.getElementById("catalog-stock-only").checked;
+      const sortBy = document.getElementById("sort-select").value;
+
+      let filtered = products.filter(p => {
+        const matchesCat = activeCategory === "All" || p.category === activeCategory;
+        const matchesSearch = p.name.toLowerCase().includes(searchVal) || p.desc.toLowerCase().includes(searchVal);
+        const matchesPrice = p.price <= maxPrice;
+        const matchesStock = !stockOnly || p.stock > 0;
+        return matchesCat && matchesSearch && matchesPrice && matchesStock;
+      });
+
+      if (sortBy === "price-asc") filtered.sort((a, b) => a.price - b.price);
+      if (sortBy === "price-desc") filtered.sort((a, b) => b.price - a.price);
+
+      document.getElementById("catalog-count-label").textContent = `Showing ${filtered.length} product${filtered.length === 1 ? '' : 's'}`;
+      const grid = document.getElementById("catalog-products-grid");
+      
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-card bg-surface hairline p-12 text-center">
+            <p class="font-display font-bold text-lg text-white">No matching gear found</p>
+            <p class="text-xs text-zinc-400 mt-1 mb-4">Try clearing your search or raising the ZAR price ceiling.</p>
+            <button onclick="resetCatalogFilters()" class="px-4 py-2 rounded-btn bg-volt text-obsidian font-bold text-xs">Reset Filters</button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(createProductCard).join("");
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      document.querySelectorAll(".cat-pill").forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium bg-volt text-obsidian";
+        } else {
+          btn.className = "cat-pill w-full flex items-center justify-between px-3 py-2 rounded-btn text-xs font-medium text-zinc-300 hover:bg-surfaceHover";
+        }
+      });
+      renderCatalog();
+    }
+
+    function updatePriceLabel(val) {
+      document.getElementById("price-range-val").textContent = "R" + Number(val).toLocaleString("en-ZA");
+    }
+
+    function resetCatalogFilters() {
+      document.getElementById("catalog-search").value = "";
+      document.getElementById("catalog-price-range").value = 2500;
+      updatePriceLabel(2500);
+      document.getElementById("catalog-stock-only").checked = false;
+      setCategoryFilter("All");
+    }
+
+    // Storefront View Switcher
+    function switchStoreView(viewName) {
+      document.querySelectorAll(".store-view").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`view-${viewName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        if (tab.dataset.nav === viewName) {
+          tab.classList.add("bg-surfaceHover", "text-white");
+          tab.classList.remove("text-zinc-400");
+        } else {
+          tab.classList.remove("bg-surfaceHover", "text-white");
+          tab.classList.add("text-zinc-400");
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Hero Live Jersey Swatch Switcher
+    function setHeroKit(bodyHex, accentHex, textHex, num) {
+      document.getElementById("hero-jersey-body").setAttribute("fill", bodyHex);
+      document.getElementById("hero-jersey-accent-collar").setAttribute("fill", accentHex);
+      document.getElementById("hero-jersey-accent-left").setAttribute("fill", accentHex);
+      document.getElementById("hero-jersey-accent-right").setAttribute("fill", accentHex);
+      document.getElementById("hero-jersey-stripe-l").setAttribute("fill", accentHex);
+      document.getElementById("hero-jersey-stripe-r").setAttribute("fill", accentHex);
+      const numEl = document.getElementById("hero-jersey-number");
+      numEl.setAttribute("fill", textHex);
+      numEl.textContent = num;
+    }
+
+    // Customizer Studio Logic
+    function openProductInCustomizer(productId) {
+      const prod = products.find(p => p.id === productId) || products[0];
+      studioBasePrice = prod.price;
+      document.getElementById("customizer-product-title").textContent = prod.name;
+      document.getElementById("st-base-price").textContent = formatZAR(prod.price);
+      document.getElementById("st-total-price").textContent = formatZAR(prod.price + 120);
+      switchStoreView("customizer");
+    }
+
+    function setStudioAngle(angle) {
+      const frontGroup = document.getElementById("st-front-group");
+      const backGroup = document.getElementById("st-back-group");
+      const btnFront = document.getElementById("btn-view-front");
+      const btnBack = document.getElementById("btn-view-back");
+
+      if (angle === "front") {
+        frontGroup.classList.remove("hidden");
+        backGroup.classList.add("hidden");
+        btnFront.className = "px-3 py-1 rounded-[6px] text-xs font-semibold bg-volt text-obsidian";
+        btnBack.className = "px-3 py-1 rounded-[6px] text-xs font-semibold text-zinc-400 hover:text-white";
+      } else {
+        frontGroup.classList.add("hidden");
+        backGroup.classList.remove("hidden");
+        btnBack.className = "px-3 py-1 rounded-[6px] text-xs font-semibold bg-volt text-obsidian";
+        btnFront.className = "px-3 py-1 rounded-[6px] text-xs font-semibold text-zinc-400 hover:text-white";
+      }
+    }
+
+    function updateStudioPrimary(bodyHex, textHex) {
+      document.getElementById("st-body").setAttribute("fill", bodyHex);
+      document.getElementById("st-front-team").setAttribute("fill", textHex);
+      document.getElementById("st-front-num").setAttribute("fill", textHex);
+      document.getElementById("st-back-name").setAttribute("fill", textHex);
+      document.getElementById("st-back-num").setAttribute("fill", textHex);
+    }
+
+    function updateStudioAccent(accentHex) {
+      document.getElementById("st-collar").setAttribute("fill", accentHex);
+      document.getElementById("st-trim-l").setAttribute("fill", accentHex);
+      document.getElementById("st-trim-r").setAttribute("fill", accentHex);
+      document.getElementById("st-side-l").setAttribute("fill", accentHex);
+      document.getElementById("st-side-r").setAttribute("fill", accentHex);
+      document.getElementById("st-crest-icon").setAttribute("fill", accentHex);
+    }
+
+    function updateStudioText() {
+      const name = document.getElementById("st-input-name").value.toUpperCase() || "PLAYER";
+      const num = document.getElementById("st-input-num").value || "10";
+      const team = document.getElementById("st-input-team").value.toUpperCase() || "SMARTGEAR";
+
+      document.getElementById("st-back-name").textContent = name;
+      document.getElementById("st-back-num").textContent = num;
+      document.getElementById("st-front-num").textContent = num;
+      document.getElementById("st-front-team").textContent = team;
+    }
+
+    function selectStudioSize(btn, size) {
+      studioSelectedSize = size;
+      document.querySelectorAll(".st-size-btn").forEach(b => {
+        b.className = "st-size-btn py-2 rounded-btn bg-obsidian hairline text-xs font-bold text-zinc-400 hover:text-white";
+      });
+      btn.className = "st-size-btn py-2 rounded-btn bg-volt text-obsidian text-xs font-bold";
+    }
+
+    function addCustomizedItemToCart() {
+      const title = document.getElementById("customizer-product-title").textContent;
+      const name = document.getElementById("st-input-name").value.toUpperCase() || "PLAYER";
+      const num = document.getElementById("st-input-num").value || "10";
+      const totalUnit = studioBasePrice + 120;
+
+      cart.push({
+        id: Date.now(),
+        name: title,
+        price: totalUnit,
+        qty: 1,
+        customSpec: `Custom Print • #${num} ${name} • Size ${studioSelectedSize}`
+      });
+
+      renderCart();
+      toggleDrawer("cart-drawer");
+      showToast(`Added customized ${title} to cart!`);
+    }
+
+    function quickAddBaseProduct(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      const existing = cart.find(item => item.name === prod.name && item.customSpec === "Standard Pro Spec");
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: Date.now(),
+          name: prod.name,
+          price: prod.price,
+          qty: 1,
+          customSpec: "Standard Pro Spec"
+        });
+      }
+      renderCart();
+      showToast(`Added ${prod.name} to cart`);
+    }
+
+    // Cart Rendering & Promo Code
+    function renderCart() {
+      const container = document.getElementById("cart-items-container");
+      const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+      document.getElementById("navbar-cart-badge").textContent = totalQty;
+      document.getElementById("drawer-cart-count").textContent = totalQty;
+
+      if (cart.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-xs text-zinc-400">Your session cart is currently empty.</div>`;
+      } else {
+        container.innerHTML = cart.map((item, idx) => `
+          <div class="rounded-card bg-obsidian hairline p-4 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h3 class="font-display font-bold text-sm text-white">${item.name}</h3>
+              <span class="inline-block px-2 py-0.5 rounded bg-volt/10 text-volt text-[11px] font-medium">${item.customSpec}</span>
+              <p class="font-display font-bold text-sm text-zinc-200 tabular-nums pt-1">${formatZAR(item.price * item.qty)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-surface hairline rounded-btn p-1">
+              <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 rounded hover:bg-surfaceHover text-xs font-bold text-zinc-300">−</button>
+              <span class="w-5 text-center text-xs font-bold tabular-nums text-white">${item.qty}</span>
+              <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 rounded hover:bg-surfaceHover text-xs font-bold text-zinc-300">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+      const discountAmt = subtotal * promoDiscount;
+      const finalTotal = subtotal - discountAmt;
+
+      document.getElementById("cart-subtotal").textContent = formatZAR(subtotal);
+      if (promoDiscount > 0) {
+        document.getElementById("cart-discount-row").classList.remove("hidden");
+        document.getElementById("cart-discount-val").textContent = "-" + formatZAR(discountAmt);
+      } else {
+        document.getElementById("cart-discount-row").classList.add("hidden");
+      }
+      document.getElementById("cart-total").textContent = formatZAR(finalTotal);
+    }
+
+    function updateCartQty(index, delta) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      renderCart();
+    }
+
+    function applyPromoCode() {
+      const code = document.getElementById("promo-code-input").value.trim().toUpperCase();
+      const feedback = document.getElementById("promo-feedback");
+      if (code === "SMART10") {
+        promoDiscount = 0.10;
+        feedback.classList.remove("hidden");
+        showToast("Promo code SMART10 applied!");
+      } else {
+        promoDiscount = 0;
+        feedback.classList.add("hidden");
+        showToast("Invalid promo code. Try SMART10.");
+      }
+      renderCart();
+    }
+
+    function checkoutCart() {
+      if (cart.length === 0) return;
+      toggleDrawer("cart-drawer");
+      switchStoreView("orders");
+      showToast("Order placed! Confirmation queued via EmailWorker.");
+    }
+
+    // Orders Empty State Toggle
+    function toggleEmptyOrdersState() {
+      document.getElementById("orders-populated-list").classList.toggle("hidden");
+      document.getElementById("orders-empty-state").classList.toggle("hidden");
+    }
+
+    // Admin Workspace Shell Switching
+    function enterAdminWorkspace() {
+      document.getElementById("storefront-shell").classList.add("hidden");
+      document.getElementById("admin-shell").classList.remove("hidden");
+      renderAdminInventory();
+      window.scrollTo({ top: 0 });
+    }
+
+    function exitAdminWorkspace() {
+      document.getElementById("admin-shell").classList.add("hidden");
+      document.getElementById("storefront-shell").classList.remove("hidden");
+      window.scrollTo({ top: 0 });
+    }
+
+    function switchAdminTab(tabName) {
+      document.getElementById("admin-view-dashboard").classList.add("hidden");
+      document.getElementById("admin-view-inventory").classList.add("hidden");
+      document.getElementById(`admin-view-${tabName}`).classList.remove("hidden");
+
+      document.getElementById("admin-page-heading").textContent =
+        tabName === "dashboard" ? "Admin Dashboard" : "Inventory Management";
+
+      document.querySelectorAll(".admin-nav-btn").forEach(btn => {
+        if (btn.dataset.adminTab === tabName) {
+          btn.className = "admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-btn text-xs font-semibold bg-volt text-obsidian";
+        } else {
+          btn.className = "admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-btn text-xs font-semibold text-zinc-400 hover:text-white hover:bg-surfaceHover";
+        }
+      });
+    }
+
+    function setAdminTimeframe(btn, period) {
+      document.querySelectorAll(".tf-btn").forEach(b => {
+        b.className = "tf-btn px-3 py-1.5 rounded-[6px] text-xs font-semibold text-zinc-400 hover:text-white";
+      });
+      btn.className = "tf-btn px-3 py-1.5 rounded-[6px] text-xs font-semibold bg-volt text-obsidian";
+
+      const dataMap = {
+        month: { rev: "R48,920.00", ord: "38", cust: "19", aov: "R1,287.36" },
+        quarter: { rev: "R142,650.00", ord: "112", cust: "47", aov: "R1,273.66" },
+        year: { rev: "R518,400.00", ord: "394", cust: "138", aov: "R1,315.73" }
+      };
+      const d = dataMap[period];
+      document.getElementById("kpi-revenue").textContent = d.rev;
+      document.getElementById("kpi-orders").textContent = d.ord;
+      document.getElementById("kpi-customers").textContent = d.cust;
+      document.getElementById("kpi-aov").textContent = d.aov;
+    }
+
+    function renderAdminInventory() {
+      const tbody = document.getElementById("admin-inventory-tbody");
+      tbody.innerHTML = products.map((p, idx) => `
+        <tr>
+          <td class="tabular-nums text-zinc-500">#0${p.id}</td>
+          <td class="font-semibold text-white">${p.name}</td>
+          <td><span class="px-2 py-0.5 rounded bg-obsidian hairline text-xs text-zinc-300">${p.category}</span></td>
+          <td class="tabular-nums font-semibold text-white">${formatZAR(p.price)}</td>
+          <td class="tabular-nums font-bold ${p.stock > 10 ? 'text-zinc-200' : 'text-amber-400'}">${p.stock} units</td>
+          <td>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${p.stock > 0 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">
+              ${p.stock > 0 ? 'Active' : 'Out of Stock'}
+            </span>
+          </td>
+          <td>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustAdminStock(${idx}, 5)" class="px-2.5 py-1 rounded-[6px] bg-obsidian hover:bg-surfaceHover hairline text-xs font-semibold text-volt">+5 Stock</button>
+              <button onclick="adjustAdminStock(${idx}, -5)" class="px-2.5 py-1 rounded-[6px] bg-obsidian hover:bg-surfaceHover hairline text-xs font-semibold text-zinc-400 hover:text-white">-5</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function adjustAdminStock(index, delta) {
+      products[index].stock = Math.max(0, products[index].stock + delta);
+      renderAdminInventory();
+      renderFeaturedProducts();
+      renderCatalog();
+      showToast(`Updated ${products[index].name} stock via InventoryHub`);
+    }
+
+    // Drawers & User Dropdown
+    function toggleDrawer(id) {
+      document.getElementById(id).classList.toggle("hidden");
+    }
+
+    function toggleUserMenu() {
+      document.getElementById("user-dropdown").classList.toggle("hidden");
+    }
+
+    // Simulated SignalR Chat
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const stream = document.getElementById("chat-messages");
+      stream.innerHTML += `
+        <div class="flex flex-col items-end ml-auto max-w-[85%]">
+          <span class="text-[10px] text-zinc-500 mb-1">You • Just now</span>
+          <div class="rounded-card rounded-tr-none bg-volt text-obsidian font-medium px-3.5 py-2.5 text-xs leading-relaxed">
+            ${text}
+          </div>
+        </div>
+      `;
+      input.value = "";
+      stream.scrollTop = stream.scrollHeight;
+
+      setTimeout(() => {
+        stream.innerHTML += `
+          <div class="flex flex-col items-start max-w-[85%]">
+            <span class="text-[10px] text-zinc-500 mb-1">SmartGear Kit Specialist • SignalR</span>
+            <div class="rounded-card rounded-tl-none bg-obsidian hairline px-3.5 py-2.5 text-xs text-zinc-200 leading-relaxed">
+              Thanks! Our Johannesburg production desk received your message. Orders of 15+ team kits qualify for an automatic bulk discount.
+            </div>
+          </div>
+        `;
+        stream.scrollTop = stream.scrollHeight;
+      }, 650);
+    }
+
+    // Toast Feedback Helper
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "px-4 py-2.5 rounded-btn bg-surface hairline shadow-2xl text-xs font-semibold text-white flex items-center gap-2 border-l-2 border-l-volt";
+      toast.innerHTML = `<span class="text-volt">⚡</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    // Initialize Mockup on Load
+    window.addEventListener("DOMContentLoaded", () => {
+      renderFeaturedProducts();
+      renderCatalog();
+      renderCart();
+    });
+  </script>
+</body>
+</html>

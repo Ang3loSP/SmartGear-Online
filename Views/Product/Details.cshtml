@@ -1,123 +1,97 @@
-﻿<!-- Question 4: Product Details View -->
-<!-- Shows full product information & customize button -->
-@model Product
+﻿@model SmartGear_Online.Models.Product
 
 @{
     ViewData["Title"] = Model.ProductName;
+    var inStock = Model.QuantityInStock > 0;
 }
 
-<div class="container mt-5">
-    <div class="row">
-
-        <!-- Product Image (Left) -->
-        <div class="col-md-6">
-            <img src="@Model.ImageUrl"
-                 class="img-fluid rounded"
-                 alt="@Model.ProductName"
-                 style="max-height: 500px; object-fit: cover;">
-        </div>
-
-        <!-- Product Details (Right) -->
-        <div class="col-md-6">
-
-            <!-- Category -->
-            <span class="badge bg-secondary mb-3">
-                @Model.Category
-            </span>
-
-            <!-- Product Name -->
-            <h1 class="mb-3">
-                @Model.ProductName
-            </h1>
-
-            <!-- Price -->
-            <h3 class="text-primary mb-3">
-                @("R" + Model.Price.ToString("F2"))
-            </h3>
-
-            <!-- Stock Status -->
-            @if (Model.QuantityInStock > 0)
-            {
-                <p class="text-success fw-bold mb-3">
-                    ✓ In Stock (@Model.QuantityInStock available)
-                </p>
-            }
-            else
-            {
-                <p class="text-danger fw-bold mb-3">
-                    Out of Stock
-                </p>
-            }
-
-            <!-- Description -->
-            <h5>Description</h5>
-
-            <p class="mb-4">
-                @Model.Description
-            </p>
-
-            <!-- Customize Form -->
-            @if (Model.QuantityInStock > 0)
-            {
-                <form asp-action="Create"
-                      asp-controller="Customization"
-                      method="get"
-                      class="mb-3">
-
-                    <input type="hidden"
-                           name="productId"
-                           value="@Model.ProductId" />
-
-                    <button type="submit"
-                            class="btn btn-primary btn-lg w-100 mb-2">
-                        🎨 Customize This Product
-                    </button>
-
-                </form>
-            }
-
-            <!-- Add To Cart -->
-            <form asp-action="AddToCart"
-                  asp-controller="Cart"
-                  method="post"
-                  class="mb-3">
-
-                <input type="hidden"
-                       name="productId"
-                       value="@Model.ProductId" />
-
-                <div class="input-group mb-3">
-
-                    <span class="input-group-text">
-                        Quantity:
-                    </span>
-
-                    <input type="number"
-                           name="quantity"
-                           value="1"
-                           min="1"
-                           max="@Model.QuantityInStock"
-                           class="form-control"
-                           style="max-width: 80px;" />
-
-                </div>
-
-                <!-- FIXED BUTTON -->
-                <button type="submit"
-                        class="btn btn-success btn-lg w-100"
-                        disabled="@(Model.QuantityInStock == 0)">
-                    Add to Cart
-                </button>
-
-            </form>
-
-            <!-- Back Link -->
-            <a asp-action="Index"
-               asp-controller="Product"
-               class="btn btn-outline-secondary">
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-mb-6">
+            <a asp-controller="Product" asp-action="Index" class="sg-btn-ghost sg-btn-sm">
                 ← Back to Catalog
             </a>
+        </div>
 
+        <div class="sg-grid sg-cols-2 sg-lg-cols-1 sg-items-start">
+            <!-- Left: Studio Product Gallery -->
+            <div class="sg-card sg-overflow-hidden">
+                <div class="sg-details-media sg-studio-gradient">
+                    <span class="sg-badge sg-badge-dark sg-pos-tl">@Model.Category</span>
+
+                    @if (!inStock)
+                    {
+                        <span class="sg-badge sg-badge-rose sg-pos-tr">Out of Stock</span>
+                    }
+                    else if (Model.QuantityInStock < 5)
+                    {
+                        <span class="sg-badge sg-badge-amber sg-pos-tr">Low Stock (@Model.QuantityInStock left)</span>
+                    }
+                    else
+                    {
+                        <span class="sg-badge sg-badge-emerald sg-pos-tr">In Stock (@Model.QuantityInStock)</span>
+                    }
+
+                    <img src="@Model.ImageUrl" alt="@Model.ProductName"
+                         onerror="this.onerror=null; this.src='/images/products/placeholder.svg';" />
+                </div>
+            </div>
+
+            <!-- Right: Product Specifications & Actions -->
+            <div class="sg-card sg-details-panel">
+                <div>
+                    <span class="sg-section-kicker sg-text-volt">@Model.Category</span>
+                    <h1 class="sg-display sg-details-title">@Model.ProductName</h1>
+                    <p class="sg-display sg-details-price sg-text-volt sg-tabular">
+                        @("R" + Model.Price.ToString("F2"))
+                    </p>
+                </div>
+
+                <div class="sg-hairline-t sg-pt-4">
+                    <h2 class="sg-display sg-filter-heading">Performance Overview</h2>
+                    <p class="sg-details-desc">@Model.Description</p>
+                </div>
+
+                @if (inStock)
+                {
+                    <div class="sg-details-actions sg-hairline-t sg-pt-4">
+                        <a asp-controller="Customization"
+                           asp-action="Create"
+                           asp-route-productId="@Model.ProductId"
+                           class="sg-btn-volt sg-w-full sg-volt-glow">
+                            Launch Customizer Studio →
+                        </a>
+
+                        <form asp-controller="Cart" asp-action="AddToCart" method="post" class="sg-details-cart-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@Model.ProductId" />
+
+                            <div class="sg-qty-row">
+                                <label for="detailQty" class="sg-field-label sg-m-0">Quantity</label>
+                                <input id="detailQty"
+                                       type="number"
+                                       name="quantity"
+                                       value="1"
+                                       min="1"
+                                       max="@Model.QuantityInStock"
+                                       class="sg-input sg-qty-box sg-tabular" />
+                            </div>
+
+                            <button type="submit" class="sg-btn-ghost sg-w-full">
+                                Add Standard Gear to Cart
+                            </button>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <div class="sg-hairline-t sg-pt-4">
+                        <button type="button" class="sg-btn-ghost sg-w-full" disabled>
+                            Currently Out of Stock
+                        </button>
+                    </div>
+                }
+            </div>
         </div>
     </div>
-</div>
+</section>

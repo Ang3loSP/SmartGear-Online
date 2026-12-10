@@ -26,6 +26,7 @@ namespace SmartGear_Online.Data
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<Customization> Customizations { get; set; }
+        public DbSet<EmailOutbox> EmailOutbox { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -95,6 +96,19 @@ namespace SmartGear_Online.Data
 
             builder.Entity<Order>()
                 .HasIndex(o => o.OrderDate);
+
+            // Composite index for report/dashboard queries that filter by
+            // status and order by date — covers GetRecentOrdersAsync,
+            // GetDailyRevenueAsync, GetRevenueMetricsAsync, etc.
+            builder.Entity<Order>()
+                .HasIndex(o => new { o.Status, o.OrderDate })
+                .HasDatabaseName("IX_Orders_Status_OrderDate");
+
+            // Product.IsActive is filtered on nearly every public product query;
+            // a dedicated index prevents full table scans as the catalogue grows.
+            builder.Entity<Product>()
+                .HasIndex(p => p.IsActive)
+                .HasDatabaseName("IX_Products_IsActive");
 
             // ================================================
             // DB-LEVEL CHECK CONSTRAINTS

@@ -1,59 +1,102 @@
-﻿@model Order
+﻿@model SmartGear_Online.Models.Order
 
 @{
     ViewData["Title"] = "Order Confirmation";
 }
 
-<div class="container my-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 text-center">
-            <div class="card shadow-sm border-success">
-                <div class="card-body p-5">
-                    <i class="fas fa-check-circle fa-5x text-success mb-4"></i>
-                    <h1 class="mb-3">Thank You!</h1>
-                    <p class="lead">Your order has been placed successfully.</p>
-                    <p class="text-muted">Order #@Model.OrderId</p>
+<section class="sg-py-6">
+    <div class="sg-container">
+        <div class="sg-max-w-lg sg-mx-auto sg-text-center">
+            <div class="sg-bg-emerald/10 sg-border sg-border-emerald/30 sg-rounded-card sg-p-8 sg-mb-8">
+                <div class="sg-w-16 sg-h-16 sg-rounded-full sg-bg-emerald-soft sg-border-emerald sg-text-emerald sg-flex sg-items-center sg-justify-center sg-mx-auto sg-mb-6">
+                    <i class="fas fa-check-circle sg-text-3xl"></i>
+                </div>
+                <h1 class="sg-font-display sg-font-bold sg-text-3xl sg-text-primary sg-mb-3">Thank You!</h1>
+                <p class="sg-text-lg sg-text-secondary sg-leading-relaxed sg-mb-2">Your order has been placed successfully.</p>
+                <p class="sg-text-sm sg-text-muted">Order #<span class="sg-font-bold sg-text-primary">@Model.OrderId</span></p>
 
-                    <div class="alert alert-info">
-                        @if ((bool?)ViewData["EmailEnabled"] == true)
-                        {
-                            <text>A confirmation email has been sent to your email address.</text>
-                        }
-                        else
-                        {
-                            <text>
-                                Confirmation emails aren't enabled yet — you can review
-                                your order at any time under <a asp-controller="Order" asp-action="History">My Orders</a>.
-                            </text>
-                        }
+                <div class="sg-bg-cobalt-soft sg-border-cobalt sg-text-cobalt sg-rounded-card sg-p-4 sg-mt-6 sg-text-sm" role="alert">
+                    @if ((bool?)ViewData["EmailEnabled"] == true)
+                    {
+                        <text>A confirmation email has been sent to your email address.</text>
+                    }
+                    else
+                    {
+                        <text>
+                            Confirmation emails aren't enabled yet — you can review
+                            your order at any time under <a asp-controller="Order" asp-action="History" class="sg-text-volt sg-font-semibold sg-link-volt">My Orders</a>.
+                        </text>
+                    }
+                </div>
+
+                <div class="sg-mt-8">
+                    <a asp-controller="Order" asp-action="Track" asp-route-id="@Model.OrderId" class="sg-btn-volt sg-mr-3">
+                        <i class="fas fa-truck sg-mr-2"></i> Track Order
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" class="sg-btn-ghost">
+                        <i class="fas fa-shopping-bag sg-mr-2"></i> Continue Shopping
+                    </a>
+                </div>
+            </div>
+
+            <div class="sg-mt-8">
+                <div class="sg-rounded-card sg-bg-surface sg-border sg-p-6">
+                    <div class="sg-flex sg-items-center sg-justify-between sg-mb-4">
+                        <h5 class="sg-font-display sg-font-bold sg-text-base sg-text-primary">Order Summary</h5>
+                        <span class="sg-px-2 sg-py-0.5 sg-rounded-btn sg-bg-surface sg-border sg-text-xs sg-font-semibold sg-uppercase sg-tracking-wide sg-text-zinc-400">#@Model.OrderId</span>
                     </div>
-
-                    <div class="mt-4">
-                        <a asp-controller="Order" asp-action="Track" asp-route-id="@Model.OrderId" class="btn btn-primary">
-                            <i class="fas fa-truck me-2"></i> Track Order
-                        </a>
-                        <a asp-controller="Product" asp-action="Index" class="btn btn-outline-secondary ms-2">
-                            <i class="fas fa-shopping-bag me-2"></i> Continue Shopping
-                        </a>
+                    <div class="sg-space-y-3">
+                        <div class="sg-flex sg-justify-between sg-text-sm">
+                            <span class="sg-text-secondary">Order Date:</span>
+                            <span class="sg-font-bold sg-text-primary">@Model.OrderDate.ToString("MMMM d, yyyy")</span>
+                        </div>
+                        <div class="sg-flex sg-justify-between sg-text-sm">
+                            <span class="sg-text-secondary">Status:</span>
+                            <span class="sg-px-2 sg-py-0.5 sg-rounded-btn sg-text-xs sg-font-semibold" style="background:@GetStatusBg(Model.Status); color:@GetStatusFg(Model.Status); border:1px solid @GetStatusBorder(Model.Status);">
+                                @Model.Status.ToDisplayString()
+                            </span>
+                        </div>
+                        <div class="sg-flex sg-justify-between sg-text-sm">
+                            <span class="sg-text-secondary">Total Amount:</span>
+                            <span class="sg-font-bold sg-text-primary sg-tabular">@("R" + Model.TotalPrice.ToString("F2"))</span>
+                        </div>
+                        <div class="sg-flex sg-justify-between sg-text-sm">
+                            <span class="sg-text-secondary">Shipping Address:</span>
+                            <span class="sg-font-bold sg-text-primary">@Model.ShippingAddress</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</section>
 
-    <div class="row mt-4">
-        <div class="col-md-6 mx-auto">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Order Summary</h5>
-                </div>
-                <div class="card-body">
-                    <p><strong>Order Date:</strong> @Model.OrderDate.ToString("MMMM d, yyyy")</p>
-                    <p><strong>Status:</strong> <span class="badge bg-warning">@Model.Status.ToDisplayString()</span></p>
-                    <p><strong>Total Amount:</strong> <span class="text-primary fw-bold">@("R" + Model.TotalPrice.ToString("F2"))</span></p>
-                    <p><strong>Shipping Address:</strong><br>@Model.ShippingAddress</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+@functions {
+    private string GetStatusBg(OrderStatus status) => status switch
+    {
+        OrderStatus.Pending => "rgba(245,158,11,0.1)",
+        OrderStatus.Confirmed => "rgba(59,130,246,0.1)",
+        OrderStatus.InProduction => "rgba(59,130,246,0.1)",
+        OrderStatus.Shipped => "rgba(34,197,94,0.1)",
+        OrderStatus.Delivered => "rgba(161,161,170,0.1)",
+        _ => "rgba(9,9,11,0.1)"
+    };
+    private string GetStatusFg(OrderStatus status) => status switch
+    {
+        OrderStatus.Pending => "#fbbf24",
+        OrderStatus.Confirmed => "#93c5fd",
+        OrderStatus.InProduction => "#bfdbfe",
+        OrderStatus.Shipped => "#86efac",
+        OrderStatus.Delivered => "#a1a1aa",
+        _ => "#fafafa"
+    };
+    private string GetStatusBorder(OrderStatus status) => status switch
+    {
+        OrderStatus.Pending => "rgba(245,158,11,0.25)",
+        OrderStatus.Confirmed => "rgba(59,130,246,0.25)",
+        OrderStatus.InProduction => "rgba(59,130,246,0.25)",
+        OrderStatus.Shipped => "rgba(34,197,94,0.25)",
+        OrderStatus.Delivered => "rgba(161,161,170,0.25)",
+        _ => "rgba(255,255,255,0.08)"
+    };
+}

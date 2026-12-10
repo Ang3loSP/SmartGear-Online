@@ -15,10 +15,6 @@ const autoprefixer = require('gulp-autoprefixer');
 
 // File paths
 const paths = {
-    scss: {
-        src: 'wwwroot/scss/**/*.scss',
-        dest: 'wwwroot/css/'
-    },
     js: {
         src: 'wwwroot/js-src/**/*.js',
         dest: 'wwwroot/js/'
@@ -30,29 +26,7 @@ const paths = {
 };
 
 // ================================================
-// TASK 1: Compile SASS to CSS
-// ================================================
-function compileSass() {
-    return gulp.src('wwwroot/scss/main.scss')
-        .pipe(sourcemaps.init())
-        .pipe(sass({
-            outputStyle: 'compressed',
-            includePaths: ['node_modules']
-        }).on('error', sass.logError))
-        .pipe(autoprefixer({
-            cascade: false
-        }))
-        .pipe(cleanCSS())
-        .pipe(rename({
-            suffix: '.min'
-        }))
-        .pipe(sourcemaps.write('.'))
-        .pipe(gulp.dest(paths.scss.dest))
-        .pipe(browserSync.stream());
-}
-
-// ================================================
-// TASK 2: Bundle and Minify JavaScript
+// TASK 1: Bundle and Minify JavaScript
 // ================================================
 function bundleJs() {
     return gulp.src([
@@ -115,12 +89,14 @@ function watch() {
 // ================================================
 // TASK 5: Build for Production
 // ================================================
-const build = gulp.series(compileSass, bundleJs, copyVendors);
+// CSS (site.css) is hand-maintained; the SASS pipeline is incomplete
+// (only 2 of 14 partials exist), so compileSass is deliberately excluded
+// from the build to avoid a failing task. See PHASE1_AUDIT.md.
+const build = gulp.series(bundleJs, copyVendors);
 
 // ================================================
 // Export Tasks
 // ================================================
-exports.compileSass = compileSass;
 exports.bundleJs = bundleJs;
 exports.copyVendors = copyVendors;
 exports.watch = watch;

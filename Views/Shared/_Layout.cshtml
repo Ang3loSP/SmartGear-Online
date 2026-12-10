@@ -1,48 +1,262 @@
-﻿<!DOCTYPE html>
+@inject Microsoft.AspNetCore.Identity.UserManager<SmartGear_Online.Models.ApplicationUser> UserManager
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="SmartGear Online - Custom Sports Equipment Ordering Platform">
-    <meta name="theme-color" content="#0a1226">
+    <meta name="theme-color" content="#09090B">
     <title>SmartGear Online - @ViewData["Title"]</title>
 
-    <!-- Bootstrap CSS (stable 5.3.3) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts: Inter + Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 
-    <!-- Font Awesome (self-hosted so icons render without CDN access) -->
+    <!-- Font Awesome (self-hosted) -->
     <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css">
 
-    <!-- Google Fonts: body + display + metadata voices -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="~/css/site.css">
+    <!-- Single source of truth for all styling -->
+    <link rel="stylesheet" href="~/css/smartgear-app.css">
 
     @await RenderSectionAsync("Styles", required: false)
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <meta name="current-user-id" content="@User.Identity.Name">
+    }
 </head>
 <body>
-    <!-- Skip link: lets keyboard / screen-reader users jump straight to the
-         page content instead of tabbing through the site navigation. -->
-    <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
+    <a class="sg-skip-link" href="#main-content">Skip to main content</a>
 
-    <!-- Navigation Bar -->
-    @await Html.PartialAsync("_Navigation")
+    <div id="storefront-shell" class="sg-shell">
+        <!-- Sticky Glassmorphic Navbar -->
+        <header class="sg-glass-nav sg-sticky-header" id="storefront-navbar">
+            <div class="sg-container sg-navbar-inner">
+                <!-- Brand Mark -->
+                <a asp-controller="Home" asp-action="Index" class="sg-brand-link">
+                    <div class="sg-brand-icon sg-volt-glow">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="sg-display sg-brand-title">SmartGear</span>
+                        <span class="sg-brand-sub">Pro Lab • ZA</span>
+                    </div>
+                </a>
 
-    <!-- Main Content -->
-    <main id="main-content" class="main-content" tabindex="-1">
-        @RenderBody()
-    </main>
+                <!-- Primary Navigation Tabs -->
+                <nav aria-label="Primary Navigation" class="sg-nav-pill-group sg-desktop-only">
+                    <a asp-controller="Home" asp-action="Index"
+                       class="sg-nav-tab @(currentController == "Home" && currentAction == "Index" ? "active" : "")">
+                        Home
+                    </a>
+                    <a asp-controller="Product" asp-action="Index"
+                       class="sg-nav-tab @(currentController == "Product" ? "active" : "")">
+                        Products Catalog
+                    </a>
+                    <a asp-controller="Product" asp-action="Index"
+                       class="sg-nav-tab @(currentController == "Customization" ? "active" : "")">
+                        <span>Browse Products</span>
+                        <span class="sg-dot-volt"></span>
+                    </a>
+                    <a asp-controller="Order" asp-action="History"
+                       class="sg-nav-tab @(currentController == "Order" ? "active" : "")">
+                        My Orders
+                    </a>
+                </nav>
 
-    <!-- Footer -->
-    @await Html.PartialAsync("_Footer")
+                <!-- Right Utility Actions -->
+                <div class="sg-nav-actions">
+                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Dashboard" class="sg-admin-pill sg-desktop-only" title="Open Admin Workspace">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                            </svg>
+                            <span>Admin Workspace</span>
+                        </a>
+                    }
+
+                    <!-- SignalR Live Support Drawer Trigger (ID matches chat-drawer.js) -->
+                    <button type="button" id="chatToggleBtn" class="sg-icon-btn" aria-label="Open Live Support Chat" aria-expanded="false" aria-controls="chatDrawer">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <span class="sg-status-dot-live sg-pulse-dot"></span>
+                    </button>
+
+                    <!-- Cart Link (ID #navbar-cart-badge matches site.js) -->
+                    <a asp-controller="Cart" asp-action="Index" class="sg-cart-btn" aria-label="Shopping Cart">
+                        <svg width="16" height="16" class="sg-text-volt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="9" cy="21" r="1"></circle>
+                            <circle cx="20" cy="21" r="1"></circle>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                        </svg>
+                        <span class="sg-desktop-inline">Cart</span>
+                        <span id="navbar-cart-badge" class="sg-cart-badge sg-tabular">0</span>
+                    </a>
+
+                    <!-- User Account Controls -->
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        var initial = !string.IsNullOrEmpty(User.Identity.Name) ? User.Identity.Name[0].ToString().ToUpper() : "U";
+                        <div class="dropdown sg-user-menu">
+                            <button type="button" class="sg-user-pill" aria-expanded="false" aria-label="User account menu">
+                                <span class="sg-user-avatar">@initial</span>
+                                <span class="sg-user-email sg-desktop-lg">@User.Identity.Name</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end sg-dropdown-menu">
+                                <li class="sg-dropdown-header">
+                                    <div class="sg-dropdown-name">@User.Identity.Name</div>
+                                    <div class="sg-dropdown-role">@(User.IsInRole("Admin") ? "Role: Admin • Johannesburg" : "Role: Customer • Johannesburg")</div>
+                                </li>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <li>
+                                        <a asp-controller="Admin" asp-action="Dashboard" class="dropdown-item sg-dropdown-item sg-text-volt">
+                                            <span>Admin Dashboard</span>
+                                            <span>→</span>
+                                        </a>
+                                    </li>
+                                }
+                                <li><a asp-controller="Account" asp-action="Profile" class="dropdown-item sg-dropdown-item">My Profile</a></li>
+                                <li><a asp-controller="Order" asp-action="History" class="dropdown-item sg-dropdown-item">My Orders &amp; Tracking</a></li>
+                                <li><a asp-controller="Chat" asp-action="Index" class="dropdown-item sg-dropdown-item">Full-Screen Support</a></li>
+                                <li><hr class="sg-dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="sg-m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item sg-dropdown-item sg-text-rose">Sign out</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" class="sg-btn-ghost sg-btn-sm">Sign in</a>
+                        <a asp-controller="Account" asp-action="Register" class="sg-btn-volt sg-btn-sm">Register</a>
+                    }
+                </div>
+            </div>
+
+            <!-- Mobile Sub-Navigation -->
+            <nav aria-label="Mobile Navigation" class="sg-mobile-nav">
+                <a asp-controller="Home" asp-action="Index" class="sg-nav-tab @(currentController == "Home" && currentAction == "Index" ? "active" : "")">Home</a>
+                <a asp-controller="Product" asp-action="Index" class="sg-nav-tab @(currentController == "Product" ? "active" : "")">Catalog</a>
+                <a asp-controller="Product" asp-action="Index" class="sg-nav-tab @(currentController == "Customization" ? "active" : "")">Customizer</a>
+                <a asp-controller="Order" asp-action="History" class="sg-nav-tab @(currentController == "Order" ? "active" : "")">Orders</a>
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Admin" asp-action="Dashboard" class="sg-admin-pill">Admin</a>
+                }
+            </nav>
+        </header>
+
+        <!-- Main Storefront Content -->
+        <main id="main-content" tabindex="-1" class="sg-main">
+            @RenderBody()
+        </main>
+
+        <!-- Footer -->
+        <footer class="sg-footer sg-hairline-t">
+            <div class="sg-container">
+                <div class="sg-grid sg-cols-4 sg-lg-cols-2 sg-sm-cols-1">
+                    <div class="sg-footer-brand">
+                        <div class="sg-brand-link">
+                            <div class="sg-brand-icon sg-brand-icon-sm">⚡</div>
+                            <span class="sg-display sg-brand-title">SmartGear</span>
+                        </div>
+                        <p class="sg-footer-desc">
+                            Your one-stop performance studio for custom sports equipment and pro team apparel across South Africa.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="sg-footer-heading">Platform</h3>
+                        <ul class="sg-footer-list">
+                            <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                            <li><a asp-controller="Product" asp-action="Index">Products Catalog</a></li>
+                            <li><a asp-controller="Product" asp-action="Index">Customizer Studio</a></li>
+                            <li><a asp-controller="Order" asp-action="History">Order Tracking</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="sg-footer-heading">Support</h3>
+                        <ul class="sg-footer-list">
+                            <li><a asp-controller="Chat" asp-action="Index">SignalR Live Chat</a></li>
+                            <li><a asp-controller="Home" asp-action="About">About SmartGear</a></li>
+                            <li><a asp-controller="Home" asp-action="Contact">Contact Support</a></li>
+                            <li><a asp-controller="Home" asp-action="Privacy">Privacy Policy (POPIA)</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="sg-footer-heading">Johannesburg HQ</h3>
+                        <ul class="sg-footer-list">
+                            <li><a href="mailto:support@smartgear.com">support@smartgear.com</a></li>
+                            <li class="sg-tabular"><a href="tel:+27112345678">+27 (0) 11 234 5678</a></li>
+                            <li>Johannesburg, Gauteng, South Africa</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="sg-footer-bottom sg-hairline-t">
+                    <p>&copy; @DateTime.Now.Year SmartGear Online. All rights reserved.</p>
+                    <p>Currency: South African Rand (ZAR)</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Slide-Over SignalR Live Support Chat Drawer (Exact IDs required by chat-drawer.js) -->
+    <div id="chatDrawer" class="chat-drawer-backdrop" aria-hidden="true">
+        <aside class="chat-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="sgChatDrawerTitle">
+            <div class="sg-drawer-header">
+                <div class="sg-drawer-title-group">
+                    <div class="sg-drawer-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 id="sgChatDrawerTitle" class="sg-display sg-drawer-heading">Live Team Support</h2>
+                        <p class="sg-drawer-status">
+                            <span class="sg-dot-emerald sg-pulse-dot"></span>
+                            <span>SignalR Hub • Johannesburg</span>
+                        </p>
+                    </div>
+                </div>
+                <button type="button" id="chatCloseBtn" class="sg-icon-btn" aria-label="Close Chat">✕</button>
+            </div>
+
+            <div id="drawerChatMessages" class="sg-drawer-messages">
+                <div class="system-message">
+                    Sawubona! Welcome to SmartGear Online Johannesburg. Ask us about bulk team sizing, crest uploads, or order tracking.
+                </div>
+            </div>
+
+            <div class="sg-drawer-footer">
+                <input id="drawerMessageInput" type="text" class="sg-input" placeholder="Message SmartGear support..." aria-label="Message SmartGear support" />
+                <button type="button" id="drawerSendBtn" class="sg-btn-volt sg-btn-sm">Send</button>
+            </div>
+        </aside>
+    </div>
 
     <!-- Scripts -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
     <script src="~/js/site.js"></script>
+    <script src="~/js/chat-drawer.js"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

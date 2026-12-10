@@ -1,302 +1,217 @@
-﻿@*
-    Shopping Cart Page (Cart/Index.cshtml)
-    Purpose: Display shopping cart items, allow quantity modification, discount codes, and proceed to checkout
-    Question 4: Views - Cart management with dynamic calculations
-*@
-
-@model List<SmartGear_Online.Models.CartItem>
+﻿@model List<SmartGear_Online.Models.CartItem>
 
 @{
     ViewData["Title"] = "Shopping Cart - SmartGear Online";
+    var hasItems = Model != null && Model.Count > 0;
 }
 
-<!-- Link to external CSS file -->
-<link rel="stylesheet" href="~/css/cart.css" />
+@Html.AntiForgeryToken()
 
-<div class="container my-5">
-    @Html.AntiForgeryToken()
-    <!-- Page Header -->
-    <div class="mb-4">
-        <h1 class="mb-2">Your Shopping Cart</h1>
-        <p class="text-muted">
-            @if (Model != null && Model.Count > 0)
-            {
-                <span>@Model.Count item(s) in your cart</span>
-            }
-            else
-            {
-                <span>Your cart is empty</span>
-            }
-        </p>
-    </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-catalog-header sg-hairline-b">
+            <div>
+                <span class="sg-section-kicker sg-text-volt">Pro Kit Bag</span>
+                <h1 class="sg-display sg-page-title">Your Shopping Cart</h1>
+                <p class="sg-page-subtitle">
+                    @if (hasItems)
+                    {
+                        <span>@Model!.Count item@(Model.Count == 1 ? "" : "s") ready for dispatch</span>
+                    }
+                    else
+                    {
+                        <span>Your cart is currently empty</span>
+                    }
+                </p>
+            </div>
+            <a asp-controller="Product" asp-action="Index" class="sg-btn-ghost sg-btn-sm">
+                ← Continue Shopping
+            </a>
         </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
 
-    @if (Model != null && Model.Count > 0)
-    {
-        <div class="row">
-            <!-- CART ITEMS SECTION (LEFT) -->
-            <div class="col-lg-8 mb-4">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0">
-                            <i class="fas fa-shopping-bag me-2"></i> Cart Items
-                        </h5>
-                    </div>
+        @if (TempData["Success"] != null)
+        {
+            <div class="sg-alert sg-alert-emerald sg-mb-6" role="alert">
+                <i class="fas fa-check-circle"></i>
+                <span>@TempData["Success"]</span>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="sg-alert sg-alert-rose sg-mb-6" role="alert">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>@TempData["Error"]</span>
+            </div>
+        }
 
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0 cart-table">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Product</th>
-                                    <th style="width: 100px;">Price</th>
-                                    <th style="width: 120px;">Quantity</th>
-                                    <th style="width: 100px;">Total</th>
-                                    <th style="width: 80px;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model)
-                                {
-                                    <tr class="cart-item" data-item-id="@item.CartItemId" data-price="@item.Price">
-                                        <!-- Product Info -->
-                                        <td>
-                                            <div class="d-flex gap-3">
-                                                @if (!string.IsNullOrEmpty(item.ImageUrl))
-                                                {
-                                                    <img src="@item.ImageUrl" alt="@item.ProductName"
-                                                         style="width: 60px; height: 60px; object-fit: cover; border-radius: 5px;">
-                                                }
-                                                else
-                                                {
-                                                    <div style="width: 60px; height: 60px; background-color: #e9ecef; border-radius: 5px;"
-                                                         class="d-flex align-items-center justify-content-center">
-                                                        <i class="fas fa-image text-muted"></i>
-                                                    </div>
-                                                }
+        @if (hasItems)
+        {
+            <div class="sg-grid-12 sg-items-start">
+                <!-- Left: Cart Items Table -->
+                <div class="sg-col-span-8">
+                    <div class="sg-card sg-overflow-hidden">
+                        <div class="sg-panel-header sg-hairline-b">
+                            <div class="sg-panel-title-group">
+                                <div class="sg-drawer-icon">
+                                    <i class="fas fa-shopping-bag"></i>
+                                </div>
+                                <h2 class="sg-display sg-panel-title">Cart Items</h2>
+                            </div>
+                        </div>
 
-                                                <div>
-                                                    <h6 class="mb-1">@item.ProductName</h6>
-                                                    @if (!string.IsNullOrEmpty(item.Color))
-                                                    {
-                                                        <small class="text-muted">
-                                                            Color: <span class="badge bg-secondary">@item.Color</span>
-                                                        </small>
-                                                    }
-                                                    @if (!string.IsNullOrEmpty(item.CustomText))
-                                                    {
-                                                        <br>
-                                                        <small class="text-muted">
-                                                            Text: <em>@item.CustomText</em>
-                                                        </small>
-                                                    }
-                                                </div>
-                                            </div>
-                                        </td>
-
-                                        <!-- Price -->
-                                        <td class="align-middle">
-                                            <span class="fw-bold">@("R" + item.Price.ToString("F2"))</span>
-                                        </td>
-
-                                        <!-- Quantity Controls -->
-                                        <td class="align-middle">
-                                            <div class="input-group quantity-control" style="width: 150px;">
-                                                <button class="btn btn-outline-secondary qty-btn qty-decrease"
-                                                        type="button" title="Decrease Quantity" aria-label="Decrease quantity for @item.ProductName">
-                                                    <i class="fas fa-minus"></i>
-                                                </button>
-
-                                                <input type="number" class="form-control text-center qty-input"
-                                                       value="@item.Quantity" min="1" max="100" data-item-id="@item.CartItemId" aria-label="Quantity for @item.ProductName">
-
-                                                <button class="btn btn-outline-secondary qty-btn qty-increase"
-                                                        type="button" title="Increase Quantity" aria-label="Increase quantity for @item.ProductName">
-                                                    <i class="fas fa-plus"></i>
-                                                </button>
-                                            </div>
-                                        </td>
-
-                                        <!-- Line Total -->
-                                        <td class="align-middle">
-                                            <span class="fw-bold text-primary">
-                                                R<span class="line-total">@((item.Quantity * item.Price).ToString("F2"))</span>
-                                            </span>
-                                        </td>
-
-                                        <!-- Remove Button -->
-                                        <td class="align-middle">
-                                            <button type="button" class="btn btn-outline-danger remove-item-btn"
-                                                    data-item-id="@item.CartItemId" title="Remove Item" aria-label="Remove @item.ProductName from cart">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </td>
+                        <div class="sg-table-wrap">
+                            <table class="sg-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th class="sg-text-right sg-col-w-price">Price</th>
+                                        <th class="sg-text-center sg-col-w-qty">Quantity</th>
+                                        <th class="sg-text-right sg-col-w-price">Total</th>
+                                        <th class="sg-text-center sg-col-w-action">Action</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Continue Shopping Button -->
-                    <div class="card-footer bg-light">
-                        <a asp-action="Index" asp-controller="Product" class="btn btn-outline-primary">
-                            <i class="fas fa-arrow-left me-2"></i> Continue Shopping
-                        </a>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model!)
+                                    {
+                                        <tr class="cart-item" data-item-id="@item.CartItemId" data-price="@item.Price">
+                                            <td>
+                                                <div class="sg-cart-product">
+                                                    @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                                    {
+                                                        <img src="@item.ImageUrl" alt="@item.ProductName" class="sg-cart-thumb sg-hairline" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <div class="sg-cart-thumb sg-cart-thumb-empty sg-hairline">
+                                                            <i class="fas fa-image sg-text-muted"></i>
+                                                        </div>
+                                                    }
+                                                    <div>
+                                                        <h3 class="sg-cart-item-title">@item.ProductName</h3>
+                                                        @if (!string.IsNullOrEmpty(item.Color))
+                                                        {
+                                                            <div class="sg-cart-meta">
+                                                                <span>Color:</span>
+                                                                <span class="sg-badge sg-badge-dark">@item.Color</span>
+                                                            </div>
+                                                        }
+                                                        @if (!string.IsNullOrEmpty(item.CustomText))
+                                                        {
+                                                            <div class="sg-cart-meta">
+                                                                <span>Custom:</span>
+                                                                <span class="sg-text-secondary">@item.CustomText</span>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="sg-text-right sg-tabular sg-font-bold">
+                                                @("R" + item.Price.ToString("F2"))
+                                            </td>
+                                            <td class="sg-text-center">
+                                                <div class="quantity-control sg-qty-stepper sg-hairline">
+                                                    <button type="button" class="qty-decrease sg-qty-step-btn" data-item-id="@item.CartItemId" aria-label="Decrease quantity">&#8722;</button>
+                                                    <input type="number" class="qty-input sg-qty-step-input sg-tabular" value="@item.Quantity" min="1" max="100" data-item-id="@item.CartItemId" aria-label="Item quantity" />
+                                                    <button type="button" class="qty-increase sg-qty-step-btn" data-item-id="@item.CartItemId" aria-label="Increase quantity">&#43;</button>
+                                                </div>
+                                            </td>
+                                            <td class="sg-text-right sg-tabular sg-font-bold">
+                                                R<span class="line-total">@((item.Quantity * item.Price).ToString("F2"))</span>
+                                            </td>
+                                            <td class="sg-text-center">
+                                                <button type="button" class="remove-item-btn sg-remove-btn" data-item-id="@item.CartItemId" title="Remove @item.ProductName" aria-label="Remove @item.ProductName">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- ORDER SUMMARY SECTION (RIGHT) -->
-            <div class="col-lg-4">
-                <div class="card shadow-sm mb-3 order-summary-card">
-                    <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0">
-                            <i class="fas fa-receipt me-2"></i> Order Summary
-                        </h5>
-                    </div>
+                <!-- Right: Order Summary Sidebar -->
+                <div class="sg-col-span-4">
+                    <div class="sg-card sg-summary-card sg-studio-sticky">
+                        <h2 class="sg-display sg-panel-title sg-mb-4">Order Summary</h2>
 
-                    <div class="card-body">
-                        <!-- Total config comes from OrderSettings, the same
-                             values OrderService uses server-side. The summary
-                             values below are rendered by the server too, so the
-                             numbers are correct before/without JS and after a
-                             reload. -->
-                        <div id="totalsConfig" class="d-none"
+                        <div id="totalsConfig" class="sg-hidden"
                              data-tax="@(((decimal)ViewBag.TotalsConfig.TaxRate).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
                              data-threshold="@(((decimal)ViewBag.TotalsConfig.FreeThreshold).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
                              data-standard="@(((decimal)ViewBag.TotalsConfig.StandardRate).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
-                             data-express="@(((decimal)ViewBag.TotalsConfig.ExpressRate).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
                              data-discount="@(((decimal)ViewBag.CartSummary.Discount).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))"
                              data-freeship="@((ViewBag.CartSummary.IsFreeShipping == true) ? "true" : "false")"></div>
 
-                        <!-- Subtotal -->
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>Subtotal:</span>
-                            <span id="subtotal">R@(((decimal)ViewBag.CartSummary.Subtotal).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
-                        </div>
-
-                        <!-- Shipping -->
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>Shipping:</span>
-                            <span id="shipping"
-                                  class="@(((decimal)ViewBag.CartSummary.Shipping) == 0 ? "text-success fw-bold" : "")">@(((decimal)ViewBag.CartSummary.Shipping) == 0 ? "FREE" : "R" + ((decimal)ViewBag.CartSummary.Shipping).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
-                        </div>
-
-                        <!-- Discount (shown once a code is applied, and it stays
-                             visible across reloads because it comes from the
-                             saved cart) -->
-                        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom"
-                             id="discountRow" style="display: @(((decimal)ViewBag.CartSummary.Discount) > 0 ? "flex" : "none");">
-                            <span>Discount:</span>
-                            <span id="discountAmount" class="text-success">-R@(((decimal)ViewBag.CartSummary.Discount).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
-                        </div>
-
-                        <!-- Tax -->
-                        <div class="d-flex justify-content-between mb-3">
-                            <span>Tax (@(((decimal)ViewBag.TotalsConfig.TaxPercent).ToString("0.##"))%):</span>
-                            <span id="tax">R@(((decimal)ViewBag.CartSummary.Tax).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
-                        </div>
-
-                        <!-- Total -->
-                        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-top pt-3">
-                            <strong class="fs-5">Total:</strong>
-                            <h5 class="text-primary fw-bold mb-0">
-                                R<span id="total">@(((decimal)ViewBag.CartSummary.GrandTotal).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
-                            </h5>
-                        </div>
-
-                        <!-- Discount Code Section -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold small">
-                                <i class="fas fa-tag me-1"></i> Discount Code (Optional)
-                            </label>
-                            <div class="input-group">
-                                <input type="text" class="form-control form-control-sm discount-input"
-                                       id="discountCode" placeholder="Enter code" maxlength="20">
-                                <button class="btn btn-outline-secondary" id="applyDiscountBtn" type="button">
-                                    Apply
-                                </button>
+                        <div class="sg-price-breakdown">
+                            <div class="sg-price-row">
+                                <span>Subtotal</span>
+                                <span id="subtotal" class="sg-tabular sg-text-primary sg-font-bold">R@(((decimal)ViewBag.CartSummary.Subtotal).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
                             </div>
-<small class="text-muted d-block mt-2">
-                                    Try: WELCOME10, SAVE20, FREESHIP, or FLAT25
-                                </small>
+
+                            <div class="sg-price-row">
+                                <span>Shipping</span>
+                                <span id="shipping" class="@(((decimal)ViewBag.CartSummary.Shipping) == 0 ? "sg-text-emerald sg-font-bold" : "sg-text-primary")">
+                                    @(((decimal)ViewBag.CartSummary.Shipping) == 0 ? "FREE" : "R" + ((decimal)ViewBag.CartSummary.Shipping).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))
+                                </span>
+                            </div>
+
+                            <div id="discountRow" class="sg-price-row sg-text-emerald @(((decimal)ViewBag.CartSummary.Discount) > 0 ? "" : "sg-initially-hidden")">
+                                <span>Discount</span>
+                                <span id="discountAmount" class="sg-tabular sg-font-bold">-R@(((decimal)ViewBag.CartSummary.Discount).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
+                            </div>
+
+                            <div class="sg-price-row">
+                                <span>Tax (@(((decimal)ViewBag.TotalsConfig.TaxPercent).ToString("0.##"))%)</span>
+                                <span id="tax" class="sg-tabular sg-text-primary sg-font-bold">R@(((decimal)ViewBag.CartSummary.Tax).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span>
+                            </div>
+
+                            <div class="sg-price-total sg-hairline-t">
+                                <span>Total (ZAR)</span>
+                                <span class="sg-tabular sg-text-volt">R<span id="total">@(((decimal)ViewBag.CartSummary.GrandTotal).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))</span></span>
+                            </div>
                         </div>
 
-                        <!-- Checkout Button -->
-                        <a asp-action="Checkout" asp-controller="Order" class="btn btn-primary btn-lg w-100 mb-2">
-                            <i class="fas fa-lock me-2"></i> Proceed to Checkout
-                        </a>
+                        <!-- Promo Code -->
+                        <div class="sg-promo-box sg-hairline-t">
+                            <label for="discountCode" class="sg-field-label">
+                                <i class="fas fa-tag sg-text-volt"></i> Discount Code (Optional)
+                            </label>
+                            <div class="sg-promo-row">
+                                <input type="text" id="discountCode" class="sg-input sg-input-upper" placeholder="Enter code" maxlength="20" />
+                                <button type="button" id="applyDiscountBtn" class="sg-btn-ghost sg-btn-sm">Apply</button>
+                            </div>
+                            <p id="promoFeedback" class="sg-promo-hint sg-text-emerald sg-hidden"></p>
+                            <p class="sg-promo-hint">Try: WELCOME10, SAVE20, FREESHIP, or FLAT25</p>
+                        </div>
 
-                        <!-- Continue Shopping Button -->
-                        <a asp-action="Index" asp-controller="Product" class="btn btn-outline-secondary btn-sm w-100">
-                            <i class="fas fa-shopping-bag me-2"></i> Continue Shopping
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Security Info -->
-                <div class="alert alert-info" role="alert">
-                    <i class="fas fa-shield-alt me-2"></i>
-                    <strong>Secure Checkout:</strong> Your payment information is encrypted and secure.
-                </div>
-
-                <!-- Benefits List -->
-                <div class="card">
-                    <div class="card-body">
-                        <h6 class="card-title fw-bold mb-3">Why Shop with SmartGear?</h6>
-                        <ul class="list-unstyled small">
-                            <li class="mb-2">
-                                <i class="fas fa-check-circle text-success me-2"></i>
-                                <strong>Fast Shipping:</strong> 3-7 business days
-                            </li>
-                            <li class="mb-2">
-                                <i class="fas fa-check-circle text-success me-2"></i>
-                                <strong>Money-Back:</strong> 30-day guarantee
-                            </li>
-                            <li class="mb-2">
-                                <i class="fas fa-check-circle text-success me-2"></i>
-                                <strong>Free Returns:</strong> Easy returns process
-                            </li>
-                            <li class="mb-2">
-                                <i class="fas fa-check-circle text-success me-2"></i>
-                                <strong>24/7 Support:</strong> We're here to help
-                            </li>
-                        </ul>
+                        <div class="sg-summary-actions">
+                            <a asp-controller="Order" asp-action="Checkout" class="sg-btn-volt sg-w-full sg-volt-glow">
+                                Proceed to Checkout →
+                            </a>
+                            <a asp-controller="Product" asp-action="Index" class="sg-btn-ghost sg-btn-sm sg-w-full">
+                                Continue Shopping
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    }
-    else
-    {
-        <!-- Empty Cart State -->
-        <div class="row justify-content-center">
-            <div class="col-md-6 text-center py-5">
-                <i class="fas fa-shopping-cart fa-5x text-muted mb-4"></i>
-                <h3 class="mb-3">Your Cart is Empty</h3>
-                <p class="text-muted mb-4">
-                    It looks like you haven't added any products to your cart yet.
-                </p>
-                <a asp-action="Index" asp-controller="Product" class="btn btn-primary btn-lg">
-                    <i class="fas fa-shopping-bag me-2"></i> Start Shopping
-                </a>
+        }
+        else
+        {
+            <!-- Empty Cart -->
+            <div class="sg-card sg-empty-card">
+                <div class="sg-empty-icon sg-hairline">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <h2 class="sg-display sg-empty-title">Your Cart is Empty</h2>
+                <p class="sg-empty-desc">It looks like you haven't added any custom or standard gear to your cart yet.</p>
+                <a asp-controller="Product" asp-action="Index" class="sg-btn-volt">Start Shopping</a>
             </div>
-        </div>
-    }
-</div>
+        }
+    </div>
+</section>
 
-<!-- Include external JavaScript file -->
-<script src="~/js/cart.js"></script>
+@section Scripts {
+    <script src="~/js/cart.js"></script>
+}

@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -13,6 +16,8 @@ using SmartGear_Online.Middleware;
 using SmartGear_Online.Models;
 using SmartGear_Online.Repositories;
 using SmartGear_Online.Services;
+using System;
+using System.IO;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,7 +28,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("SmartGearConnection")));
+        builder.Configuration.GetConnectionString("SmartGearConnection"),
+        sqlOptions => sqlOptions
+            .EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null)));
 
 // ============================================================================
 // QUESTION 10.4: IDENTITY
@@ -103,6 +113,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
 builder.Services.AddSingleton<IEmailQueue, EmailQueue>();
 builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddScoped<LoggingActionFilter>();
@@ -145,8 +156,28 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddRazorPages();
 
 // ============================================================================
+// SWAGGER / OPENAPI — documents the /api/products REST endpoint (dev only)
+// ============================================================================
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddApplicationInsightsTelemetry();
+
+// ============================================================================
 // SESSION
 // ============================================================================
+
+// Distributed cache: Redis when a connection string is provided (enables
+// multi-instance session scale); falls back to in-memory otherwise. Session
+// consumes whichever IDistributedCache is registered below.
+var redisConnection = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrEmpty(redisConnection))
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+    });
+}
 
 builder.Services.AddSession(options =>
 {
@@ -159,7 +190,73 @@ builder.Services.AddSession(options =>
 });
 
 // ============================================================================
-// LOGGING
+// RATE LIMITING — protects login/register/cart endpoints from brute force
+// ============================================================================
+
+builder.Services.AddRateLimiter(rateLimiterOptions =>
+{
+    rateLimiterOptions.AddFixedWindowLimiter("login", options =>
+    {
+        options.Window = TimeSpan.FromMinutes(1);
+        options.PermitLimit = 10;
+        options.QueueLimit = 0;
+    });
+
+    rateLimiterOptions.AddFixedWindowLimiter("api", options =>
+    {
+        options.Window = TimeSpan.FromMinutes(1);
+        options.PermitLimit = 120;
+        options.QueueLimit = 0;
+    });
+
+    rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+});
+
+// ============================================================================
+// CORS — configured origins only (never AllowAnyOrigin with credentials).
+// Relevant for the /api/products endpoint and SignalR hubs if called
+// cross-origin; same-origin MVC traffic is unaffected.
+// ============================================================================
+
+builder.Services.AddCors(options =>
+{
+    var allowedOrigins = builder.Configuration
+        .GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+
+    options.AddPolicy("AllowedOrigins", policy =>
+    {
+        if (allowedOrigins.Length > 0)
+            policy.WithOrigins(allowedOrigins);
+        else
+            policy.AllowAnyOrigin(); // dev fallback only; restrict in production
+
+        policy.AllowAnyHeader();
+        policy.AllowAnyMethod();
+    });
+});
+
+// ============================================================================
+// HEALTH CHECKS — /health endpoint for load balancer / uptime monitoring
+// ============================================================================
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<ApplicationDbContext>("database");
+
+// ============================================================================
+// DATA PROTECTION — persist key ring to disk so auth cookies survive
+// redeploy/restart (critical in Azure App Service where %TEMP% is wiped).
+// ============================================================================
+
+var dataProtectionFolder = Path.Combine(
+    builder.Environment.ContentRootPath, "App_Data", "DataProtection-Keys");
+Directory.CreateDirectory(dataProtectionFolder);
+
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionFolder))
+    .SetApplicationName("SmartGear_Online");
+
+// ============================================================================
+// LOGGING — structured console logging with correlation-aware formatting
 // ============================================================================
 
 builder.Services.AddLogging(config =>
@@ -183,12 +280,15 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        // FIX: apply any pending EF Core migrations automatically on startup.
-        // Without this, a freshly-provisioned Azure SQL database has no schema
-        // at all, so the very first query below (RoleExistsAsync) throws and
-        // crashes the whole app before it can start listening -> HTTP 500.30.
+        // FIX: apply pending EF Core migrations automatically on startup (opt-out
+        // via Database:AutoMigrate=false so production can run migrations as an
+        // explicit release step instead of on every instance restart).
         var context = services.GetRequiredService<ApplicationDbContext>();
-        await context.Database.MigrateAsync();
+        var autoMigrate = app.Configuration.GetValue<bool>("Database:AutoMigrate", true);
+        if (autoMigrate)
+        {
+            await context.Database.MigrateAsync();
+        }
 
         await SeedRolesAndAdminAsync(services, app.Configuration);
     }
@@ -217,11 +317,16 @@ if (!app.Environment.IsDevelopment())
 // response — including static files and redirects — not just controller output.
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
+// Correlation ID — must be early so all downstream logging carries it.
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseCors("AllowedOrigins");
 app.UseSession();
 app.UseResponseCaching();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 // FIX: class name corrected after renaming RequestPathLoggingMidddleware to RequestPathLoggingMiddleware
@@ -243,13 +348,23 @@ app.MapRazorPages();
 app.MapHub<ChatHub>("/chathub");
 app.MapHub<InventoryHub>("/inventoryhub");
 
+// Health check endpoint for load balancer / uptime monitoring
+app.MapHealthChecks("/health");
+
+// Swagger UI documents the /api/products REST API (development only)
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
 app.Run();
 
 // ============================================================================
 // SEED ADMIN - password read from config, never hardcoded in source
 // HOW TO SET THE SECRET (run once in the project folder):
 //   dotnet user-secrets init
-//   dotnet user-secrets set "SeedAdmin:Password" "YourStrongPassword123!"
+//   dotnet user-secrets set "SeedAdmin:Password" "<YourStrongPassword>"
 // ============================================================================
 
 async Task SeedRolesAndAdminAsync(IServiceProvider serviceProvider,
@@ -281,7 +396,7 @@ async Task SeedRolesAndAdminAsync(IServiceProvider serviceProvider,
         if (string.IsNullOrEmpty(adminPassword))
         {
             Console.WriteLine("WARNING: SeedAdmin:Password is not configured.");
-            Console.WriteLine("Run: dotnet user-secrets set \"SeedAdmin:Password\" \"YourPassword!\"");
+            Console.WriteLine("Run: dotnet user-secrets set \"SeedAdmin:Password\" \"<YourStrongPassword>\"");
             return;
         }
 

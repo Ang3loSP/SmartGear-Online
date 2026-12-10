@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="bootUpper" x1="60" y1="140" x2="340" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="45%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="bootCollar" x1="65" y1="130" x2="145" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <filter id="bootShadow" x="35" y="115" width="335" height="190" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#bootShadow)">
+    <!-- Firm-Ground Studs (Volt) -->
+    <polygon points="78,266 92,266 89,284 81,284" fill="#CCFF00"/>
+    <polygon points="122,266 136,266 133,284 125,284" fill="#CCFF00"/>
+    <polygon points="228,266 242,266 240,283 232,283" fill="#CCFF00"/>
+    <polygon points="274,266 288,266 286,283 278,283" fill="#CCFF00"/>
+    <polygon points="316,263 329,261 328,278 320,279" fill="#CCFF00"/>
+
+    <!-- Knit Sock Collar -->
+    <path d="M74 148 Q104 158 138 142 L154 176 L72 192 Z" fill="url(#bootCollar)" stroke="#3F3F46" stroke-width="1.5"/>
+    <path d="M74 148 Q104 158 138 142" stroke="#CCFF00" stroke-width="2.5" stroke-linecap="round"/>
+
+    <!-- Main Aerodynamic Boot Upper -->
+    <path d="M72 174 C64 198 64 232 74 252 L338 252 C354 252 358 236 344 224 C318 202 268 184 214 172 L144 154 C122 174 94 178 72 174 Z"
+          fill="url(#bootUpper)" stroke="#60A5FA" stroke-opacity="0.5" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- External Heel Counter (Obsidian) -->
+    <path d="M72 174 C64 198 64 232 74 252 L134 252 C126 226 114 196 96 177 Z" fill="#18181B" stroke="#3F3F46" stroke-width="1.5"/>
+
+    <!-- Dynamic Volt Speed Blades -->
+    <path d="M138 228 Q205 212 288 220 Q218 230 144 240 Z" fill="#CCFF00"/>
+    <path d="M156 208 Q214 196 274 204 Q218 210 160 216 Z" fill="#FFFFFF" fill-opacity="0.85"/>
+
+    <!-- Lacing System -->
+    <line x1="158" y1="160" x2="174" y2="154" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+    <line x1="176" y1="166" x2="192" y2="160" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+    <line x1="194" y1="172" x2="210" y2="166" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+    <line x1="212" y1="178" x2="228" y2="172" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Carbon / Volt Soleplate -->
+    <path d="M72 252 L342 252 C348 252 348 262 338 264 L220 267 L154 267 L76 266 C68 265 68 255 72 252 Z"
+          fill="#09090B" stroke="#CCFF00" stroke-width="1.75"/>
+    <path d="M148 258 L224 258" stroke="#CCFF00" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

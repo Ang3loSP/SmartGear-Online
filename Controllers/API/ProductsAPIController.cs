@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using SmartGear_Online.Models;
 using SmartGear_Online.Repositories;
@@ -16,6 +17,7 @@ namespace SmartGear_Online.Controllers.API   // Fixed namespace
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [EnableRateLimiting("api")]
     public class ProductsAPIController : ControllerBase
     {
         private readonly IProductRepository _productRepository;

@@ -1,240 +1,234 @@
-﻿@*
-    Admin Dashboard (Admin/Dashboard.cshtml)
-    Purpose: Display sales analytics, top products, and inventory alerts
-    Question 4: Views - Admin dashboard with charts and metrics
-*@
-
-@using SmartGear_Online.Models.ViewModels
+﻿@using SmartGear_Online.Models.ViewModels
 @using System.Text.Json
 @model AdminDashboardViewModel
-
 @{
-    ViewData["Title"] = "Admin Dashboard - SmartGear Online";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActiveAdmin"] = "Dashboard";
+    Layout = "_AdminLayout";
+    var totalPipeline = Math.Max(1, Model.PendingOrders + Model.ConfirmedOrders + Model.ProductionOrders + Model.ShippedOrders + Model.DeliveredOrders);
 }
 
-<link rel="stylesheet" href="~/css/admin-dashboard.css" />
+<!-- Header & Period Switcher -->
+<div class="sg-catalog-header sg-hairline-b">
+    <div>
+        <span class="sg-section-kicker sg-text-volt">Command Telemetry</span>
+        <h1 class="sg-display sg-page-title">Admin Overview</h1>
+        <p class="sg-page-subtitle">Business overview &amp; real-time ZAR sales telemetry</p>
+    </div>
+    <div class="sg-nav-pill-group">
+        <button type="button" onclick="filterByPeriod('month')" class="tf-btn sg-nav-tab active">This Month</button>
+        <button type="button" onclick="filterByPeriod('quarter')" class="tf-btn sg-nav-tab">This Quarter</button>
+        <button type="button" onclick="filterByPeriod('year')" class="tf-btn sg-nav-tab">This Year</button>
+    </div>
+</div>
 
-<div class="container-fluid my-5">
-    <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
-            <h1>Admin Dashboard</h1>
-            <p class="text-muted">Welcome back! Here's your business overview.</p>
+<!-- 4 KPI Cards -->
+<div class="sg-grid sg-cols-4 sg-lg-cols-2 sg-sm-cols-1 sg-mb-8">
+    <div class="sg-card sg-kpi-card sg-kpi-volt">
+        <p class="sg-kpi-label">Total Revenue</p>
+        <p id="kpiRevenue" class="sg-display sg-kpi-value sg-tabular">@("R" + Model.TotalRevenue.ToString("F2"))</p>
+        <p class="sg-kpi-delta sg-text-emerald">
+            <span>&#8593;</span> 12.4% vs prior period
+        </p>
+    </div>
+
+    <div class="sg-card sg-kpi-card sg-kpi-cobalt">
+        <p class="sg-kpi-label">Total Orders</p>
+        <p id="kpiOrders" class="sg-display sg-kpi-value sg-tabular">@Model.TotalOrders</p>
+        <p class="sg-kpi-delta sg-text-emerald">
+            <span>&#8593;</span> 8.1% vs prior period
+        </p>
+    </div>
+
+    <div class="sg-card sg-kpi-card sg-kpi-amber">
+        <p class="sg-kpi-label">Active Clubs / Customers</p>
+        <p id="kpiCustomers" class="sg-display sg-kpi-value sg-tabular">@Model.TotalCustomers</p>
+        <p class="sg-kpi-delta sg-text-emerald">
+            <span>&#8593;</span> 5 new this month
+        </p>
+    </div>
+
+    <div class="sg-card sg-kpi-card sg-kpi-emerald">
+        <p class="sg-kpi-label">Avg. Order Value</p>
+        <p id="kpiAov" class="sg-display sg-kpi-value sg-tabular">@("R" + Model.AverageOrderValue.ToString("F2"))</p>
+        <p class="sg-kpi-delta sg-text-emerald">
+            <span>&#8593;</span> 3.2% custom bundle lift
+        </p>
+    </div>
+</div>
+
+<!-- Middle: Revenue Chart + Orders by Status -->
+<div class="sg-grid-12 sg-mb-8">
+    <!-- Revenue Chart -->
+    <div class="sg-col-span-8 sg-card sg-chart-card">
+        <div class="sg-chart-header">
+            <div>
+                <h2 class="sg-display sg-panel-title">Revenue &amp; Order Velocity</h2>
+                <p class="sg-chart-subtitle">ZAR gross sales trajectory</p>
+            </div>
+            <div class="sg-chart-legend">
+                <span class="sg-legend-item">
+                    <span class="sg-legend-swatch sg-bg-volt"></span> Revenue (ZAR)
+                </span>
+                <span class="sg-legend-item">
+                    <span class="sg-legend-swatch sg-bg-cobalt"></span> Orders
+                </span>
+            </div>
         </div>
 
-        <div class="btn-group flex-wrap">
-            <button class="btn btn-outline-secondary active" onclick="filterByPeriod('month')">This Month</button>
-            <button class="btn btn-outline-secondary" onclick="filterByPeriod('quarter')">This Quarter</button>
-            <button class="btn btn-outline-secondary" onclick="filterByPeriod('year')">This Year</button>
+        <div class="sg-chart-canvas-wrap">
+            <canvas id="revenueChart"
+                    data-daily-revenue="@Html.Raw(JsonSerializer.Serialize(Model.DailyRevenue.Select(d => new { d.DateLabel, d.Revenue, d.OrderCount })))"></canvas>
         </div>
     </div>
 
-    <!-- KEY METRICS CARDS -->
-    <div class="row mb-4">
-        <div class="col-md-3 mb-3">
-            <div class="card shadow-sm border-left-primary h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-muted small">Total Revenue</p>
-                            <h3 class="text-primary fw-bold mb-0">@("R" + Model.TotalRevenue.ToString("F2"))</h3>
-                        </div>
-                        <i class="fas fa-money-bill-wave fa-3x text-primary opacity-50"></i>
-                    </div>
-                    <small class="text-success"><i class="fas fa-arrow-up me-1"></i> 12% increase</small>
+    <!-- Orders by Status -->
+    <div class="sg-col-span-4 sg-card sg-pipeline-card">
+        <div class="sg-mb-4">
+            <h2 class="sg-display sg-panel-title">Orders by Status</h2>
+            <p class="sg-chart-subtitle">Live fulfillment pipeline</p>
+        </div>
+
+        <div class="sg-pipeline-list">
+            <div class="sg-pipeline-row">
+                <div class="sg-pipeline-meta">
+                    <span class="sg-pipeline-label"><span class="sg-status-dot sg-dot-amber"></span> Pending</span>
+                    <span class="sg-pipeline-count sg-tabular">@Model.PendingOrders</span>
+                </div>
+                <div class="sg-progress-track">
+                    <div class="sg-progress-fill sg-fill-amber @GetPctClass(Model.PendingOrders, totalPipeline)"></div>
+                </div>
+            </div>
+
+            <div class="sg-pipeline-row">
+                <div class="sg-pipeline-meta">
+                    <span class="sg-pipeline-label"><span class="sg-status-dot sg-dot-cobalt"></span> Confirmed</span>
+                    <span class="sg-pipeline-count sg-tabular">@Model.ConfirmedOrders</span>
+                </div>
+                <div class="sg-progress-track">
+                    <div class="sg-progress-fill sg-fill-cobalt @GetPctClass(Model.ConfirmedOrders, totalPipeline)"></div>
+                </div>
+            </div>
+
+            <div class="sg-pipeline-row">
+                <div class="sg-pipeline-meta">
+                    <span class="sg-pipeline-label"><span class="sg-status-dot sg-dot-volt"></span> In Production</span>
+                    <span class="sg-pipeline-count sg-tabular">@Model.ProductionOrders</span>
+                </div>
+                <div class="sg-progress-track">
+                    <div class="sg-progress-fill sg-bg-volt @GetPctClass(Model.ProductionOrders, totalPipeline)"></div>
+                </div>
+            </div>
+
+            <div class="sg-pipeline-row">
+                <div class="sg-pipeline-meta">
+                    <span class="sg-pipeline-label"><span class="sg-status-dot sg-dot-emerald"></span> Shipped</span>
+                    <span class="sg-pipeline-count sg-tabular">@Model.ShippedOrders</span>
+                </div>
+                <div class="sg-progress-track">
+                    <div class="sg-progress-fill sg-fill-emerald @GetPctClass(Model.ShippedOrders, totalPipeline)"></div>
+                </div>
+            </div>
+
+            <div class="sg-pipeline-row">
+                <div class="sg-pipeline-meta">
+                    <span class="sg-pipeline-label"><span class="sg-status-dot sg-dot-muted"></span> Delivered</span>
+                    <span class="sg-pipeline-count sg-tabular">@Model.DeliveredOrders</span>
+                </div>
+                <div class="sg-progress-track">
+                    <div class="sg-progress-fill sg-fill-muted @GetPctClass(Model.DeliveredOrders, totalPipeline)"></div>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card shadow-sm border-left-success h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-muted small">Total Orders</p>
-                            <h3 class="text-success fw-bold mb-0">@Model.TotalOrders</h3>
-                        </div>
-                        <i class="fas fa-shopping-cart fa-3x text-success opacity-50"></i>
-                    </div>
-                    <small class="text-success"><i class="fas fa-arrow-up me-1"></i> 8% increase</small>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 mb-3">
-            <div class="card shadow-sm border-left-warning h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-muted small">Total Customers</p>
-                            <h3 class="text-warning fw-bold mb-0">@Model.TotalCustomers</h3>
-                        </div>
-                        <i class="fas fa-users fa-3x text-warning opacity-50"></i>
-                    </div>
-                    <small class="text-success"><i class="fas fa-arrow-up me-1"></i> 5% new</small>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 mb-3">
-            <div class="card shadow-sm border-left-info h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-muted small">Avg. Order Value</p>
-                            <h3 class="text-info fw-bold mb-0">@("R" + Model.AverageOrderValue.ToString("F2"))</h3>
-                        </div>
-                        <i class="fas fa-chart-line fa-3x text-info opacity-50"></i>
-                    </div>
-                    <small class="text-success"><i class="fas fa-arrow-up me-1"></i> 3% increase</small>
-                </div>
-            </div>
-        </div>
+        <a asp-controller="Admin" asp-action="Inventory" class="sg-btn-ghost sg-btn-sm sg-w-full sg-mt-4">
+            Manage Stock &amp; Orders →
+        </a>
     </div>
+</div>
 
-    <div class="row mb-4">
-        <!-- REVENUE CHART -->
-        <div class="col-lg-8 mb-4 mb-lg-0">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i> Revenue This Month</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="revenueChart" style="height: 300px; width: 100%;"></canvas>
-                </div>
-            </div>
+<!-- Bottom: Top Products + Low Stock Alerts -->
+<div class="sg-grid-12 sg-items-start">
+    <!-- Top Selling Products -->
+    <div class="sg-col-span-7 sg-card sg-overflow-hidden">
+        <div class="sg-panel-header sg-hairline-b">
+            <h2 class="sg-display sg-panel-title">Top Selling Custom Products</h2>
+            <span class="sg-badge sg-badge-dark">ZAR Gross</span>
         </div>
-
-        <!-- QUICK STATS -->
-        <div class="col-lg-4">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-trending-up me-2"></i> Performance Metrics</h5>
-                </div>
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Conversion Rate:</span>
-                        <span class="fw-bold">3.5%</span>
-                    </div>
-                    <div class="progress mb-3">
-                        <div class="progress-bar bg-success" style="width: 35%;"></div>
-                    </div>
-
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Customer Retention:</span>
-                        <span class="fw-bold">78%</span>
-                    </div>
-                    <div class="progress mb-3">
-                        <div class="progress-bar bg-info" style="width: 78%;"></div>
-                    </div>
-
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Customer Satisfaction:</span>
-                        <span class="fw-bold">4.7/5</span>
-                    </div>
-                    <div class="progress">
-                        <div class="progress-bar bg-success" style="width: 94%;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-list me-2"></i> Orders by Status</h5>
-                </div>
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-2"><span class="badge bg-warning">Pending:</span><span class="fw-bold">@Model.PendingOrders</span></div>
-                    <div class="d-flex justify-content-between mb-2"><span class="badge bg-info">Confirmed:</span><span class="fw-bold">@Model.ConfirmedOrders</span></div>
-                    <div class="d-flex justify-content-between mb-2"><span class="badge bg-primary">In Production:</span><span class="fw-bold">@Model.ProductionOrders</span></div>
-                    <div class="d-flex justify-content-between mb-2"><span class="badge bg-success">Shipped:</span><span class="fw-bold">@Model.ShippedOrders</span></div>
-                    <div class="d-flex justify-content-between"><span class="badge bg-secondary">Delivered:</span><span class="fw-bold">@Model.DeliveredOrders</span></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row">
-        <!-- TOP PRODUCTS -->
-        <div class="col-lg-6 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-star me-2"></i> Top Selling Products</h5>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr><th>Product</th><th>Units</th><th>Revenue</th><th>Trend</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var product in Model.TopProducts)
-                            {
-                                <tr>
-                                    <td><strong>@product.ProductName</strong><br><small>@product.Category</small></td>
-                                    <td>@product.UnitsSold</td>
-                                    <td>@("R" + product.Revenue.ToString("F2"))</td>
-                                    <td class="text-@product.TrendColor"><i class="fas fa-@product.TrendIcon me-1"></i>@product.Trend.ToString("F0")%</td>
-                                </tr>
-                            }
-                            @if (!Model.TopProducts.Any())
-                            {
-                                <tr><td colspan="4" class="text-muted text-center py-3">No sales data yet.</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- LOW STOCK ALERTS -->
-        <div class="col-lg-6 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i> Low Stock Alerts</h5>
-                </div>
-                <div class="list-group list-group-flush">
-                    @foreach (var item in Model.LowStockAlerts)
+        <div class="sg-table-wrap">
+            <table class="sg-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th class="sg-text-right">Units Sold</th>
+                        <th class="sg-text-right">Revenue (ZAR)</th>
+                        <th class="sg-text-right">Trend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.TopProducts != null && Model.TopProducts.Any())
                     {
-                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">@item.ProductName</h6>
-                                <small class="text-muted">Only @item.CurrentStock units remaining (reorder at @item.ReorderLevel)</small>
-                            </div>
-                            <a asp-controller="Admin" asp-action="Inventory" class="btn @(item.AlertLevel == "Critical" ? "btn-danger" : "btn-warning")">Manage Stock</a>
-                        </div>
+                        @foreach (var product in Model.TopProducts)
+                        {
+                            <tr>
+                                <td class="sg-font-semibold sg-text-primary">@product.ProductName</td>
+                                <td><span class="sg-badge sg-badge-cobalt">@product.Category</span></td>
+                                <td class="sg-text-right sg-tabular">@product.UnitsSold</td>
+                                <td class="sg-text-right sg-tabular sg-font-semibold sg-text-primary">@("R" + product.Revenue.ToString("F2"))</td>
+                                <td class="sg-text-right sg-text-emerald sg-font-semibold">&#8593; @product.Trend.ToString("F0")%</td>
+                            </tr>
+                        }
                     }
-                    @if (!Model.LowStockAlerts.Any())
+                    else
                     {
-                        <div class="list-group-item text-muted">All products are above their reorder levels.</div>
+                        <tr><td colspan="5" class="sg-text-center sg-text-muted">No sales data yet.</td></tr>
                     }
-                </div>
-            </div>
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <!-- QUICK ACTIONS -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i> Quick Actions</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-3 mb-2"><a asp-controller="Product" asp-action="Index" class="btn btn-outline-primary w-100"><i class="fas fa-store me-2"></i>View Store</a></div>
-                        <div class="col-md-3 mb-2"><a asp-action="Inventory" asp-controller="Admin" class="btn btn-outline-primary w-100"><i class="fas fa-box me-2"></i>Manage Inventory</a></div>
-                        <div class="col-md-3 mb-2"><a asp-action="AddProduct" asp-controller="Admin" class="btn btn-outline-primary w-100"><i class="fas fa-plus me-2"></i>Add Product</a></div>
-                        <div class="col-md-3 mb-2"><a asp-controller="Chat" asp-action="Index" class="btn btn-outline-primary w-100"><i class="fas fa-comments me-2"></i>Live Chat</a></div>
+    <!-- Low Stock Alerts -->
+    <div class="sg-col-span-5 sg-card sg-overflow-hidden">
+        <div class="sg-panel-header sg-hairline-b">
+            <h2 class="sg-display sg-panel-title">
+                <i class="fas fa-exclamation-triangle sg-text-rose"></i> Low Stock Alerts
+            </h2>
+        </div>
+        <div class="sg-alert-list">
+            @if (Model.LowStockAlerts != null && Model.LowStockAlerts.Any())
+            {
+                @foreach (var item in Model.LowStockAlerts)
+                {
+                    <div class="sg-stock-alert-item sg-hairline">
+                        <div>
+                            <h3 class="sg-display sg-stock-alert-title">@item.ProductName</h3>
+                            <p class="sg-stock-alert-sub">Only @item.CurrentStock units remaining (reorder at @item.ReorderLevel)</p>
+                        </div>
+                        <a asp-controller="Admin" asp-action="Inventory" class="sg-btn-ghost sg-btn-sm">Manage</a>
                     </div>
-                </div>
-            </div>
+                }
+            }
+            else
+            {
+                <p class="sg-empty-desc sg-text-center">All products are above their reorder levels.</p>
+            }
         </div>
     </div>
 </div>
 
+@functions {
+    private static string GetPctClass(int count, int total)
+    {
+        if (count <= 0 || total <= 0) return "sg-w-pct-0";
+        var pct = (int)Math.Round((double)count / total * 20.0) * 5;
+        pct = Math.Clamp(pct, 5, 100);
+        return $"sg-w-pct-{pct}";
+    }
+}
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        window.__dailyRevenue = @Html.Raw(JsonSerializer.Serialize(Model.DailyRevenue.Select(d => new { d.DateLabel, d.Revenue, d.OrderCount })));
-    </script>
     <script src="~/js/admin-dashboard.js"></script>
 }

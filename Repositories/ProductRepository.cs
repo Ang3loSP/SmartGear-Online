@@ -71,72 +71,62 @@ namespace SmartGear_Online.Repositories
         // =====================================================
 
         /// <summary>
-        /// QUESTION 11.2: GetProductsAsync with caching
-        /// Products are cached for 30 minutes to reduce database calls
+        /// Returns a page of active products. Pagination happens at the database
+        /// level (Skip/Take in SQL) so we never load the full catalogue into
+        /// memory — critical for production scalability.
+        /// Per-page results are cached so repeated page requests hit cache.
         /// </summary>
         public async Task<List<Product>> GetProductsAsync(int page, int pageSize)
         {
             try
             {
-                _logger.LogInformation("ProductRepository.GetProductsAsync() called");
+                _logger.LogInformation("ProductRepository.GetProductsAsync(page={Page}, pageSize={PageSize}) called", page, pageSize);
 
-                // Try to get ALL products from cache first
-                if (!_cache.TryGetValue(AllProductsCacheKey, out List<Product>? cachedProducts))
+                var cacheKey = $"Products_p{page}_s{pageSize}_{_productCacheVersion}";
+
+                if (_cache.TryGetValue(cacheKey, out List<Product>? cachedProducts))
                 {
-                    _logger.LogInformation("Cache MISS - Fetching products from database");
-
-                    // Cache miss - get ALL active products from database
-                    cachedProducts = await _context.Products
-                        .Where(p => p.IsActive)
-                        .OrderBy(p => p.ProductName)
-                        .ToListAsync();
-
-                    // Configure cache options
-                    var cacheOptions = new MemoryCacheEntryOptions()
-                        .SetSlidingExpiration(CacheExpiration)     // Reset expiration if accessed
-                        .SetAbsoluteExpiration(TimeSpan.FromHours(1)) // Max 1 hour
-                        .SetPriority(CacheItemPriority.High)       // High priority - don't evict easily
-                        .RegisterPostEvictionCallback((key, value, reason, state) =>
-                        {
-                            _logger.LogInformation($"Cache entry '{key}' evicted. Reason: {reason}");
-                        });
-
-                    // Store in cache
-                    _cache.Set(AllProductsCacheKey, cachedProducts, cacheOptions);
-
-                    _logger.LogInformation("Products cached successfully. Count: {Count}", cachedProducts.Count);
-                }
-                else
-                {
-                    _logger.LogInformation("Cache HIT - Returning products from cache");
+                    _logger.LogInformation("Cache HIT - Products page {Page} from cache", page);
+                    return cachedProducts!;
                 }
 
-                // Apply pagination AFTER retrieving from cache
-                var pagedProducts = cachedProducts!
+                _logger.LogInformation("Cache MISS - Fetching products page {Page} from database", page);
+
+                var products = await _context.Products
+                    .Where(p => p.IsActive)
+                    .OrderBy(p => p.ProductName)
                     .Skip((page - 1) * pageSize)
                     .Take(pageSize)
-                    .ToList();
+                    .AsNoTracking()
+                    .ToListAsync();
 
-                return pagedProducts;
+                var cacheOptions = new MemoryCacheEntryOptions()
+                    .SetSlidingExpiration(CacheExpiration)
+                    .SetAbsoluteExpiration(TimeSpan.FromHours(1))
+                    .SetPriority(CacheItemPriority.High);
+
+                _cache.Set(cacheKey, products, cacheOptions);
+                _logger.LogInformation("Products page {Page} cached. Count: {Count}", page, products.Count);
+
+                return products;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving products");
+                _logger.LogError(ex, "Error retrieving products page {Page}", page);
                 throw;
             }
         }
 
         /// <summary>
-        /// Total active (not soft-deleted) products. Reuses the same all-products
-        /// cache entry the paged listing reads from, so the count and the page
-        /// contents can never disagree — adding/updating/deleting bumps the
-        /// generation stamp and both fall out of cache together.
+        /// Total active (not soft-deleted) products. Reuses the all-products
+        /// cache entry when available, otherwise counts directly from the DB.
         /// </summary>
         public async Task<int> GetProductCountAsync()
         {
             try
             {
-                if (_cache.TryGetValue(AllProductsCacheKey, out List<Product>? cachedProducts))
+                // Try the all-products cache first (may exist from other callers).
+                if (_cache.TryGetValue($"AllProducts_{_productCacheVersion}", out List<Product>? cachedProducts))
                     return cachedProducts?.Count ?? 0;
 
                 return await _context.Products.CountAsync(p => p.IsActive);

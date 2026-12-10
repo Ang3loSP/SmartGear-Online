@@ -335,6 +335,48 @@ namespace SmartGear_Online.Migrations
                     b.ToTable("Customizations");
                 });
 
+            modelBuilder.Entity("SmartGear_Online.Models.EmailOutbox", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsSent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmailOutbox");
+                });
+
             modelBuilder.Entity("SmartGear_Online.Models.Order", b =>
                 {
                     b.Property<int>("OrderId")
@@ -396,6 +438,9 @@ namespace SmartGear_Online.Migrations
                     b.HasIndex("OrderDate");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("Status", "OrderDate")
+                        .HasDatabaseName("IX_Orders_Status_OrderDate");
 
                     b.ToTable("Orders", t =>
                         {
@@ -489,6 +534,9 @@ namespace SmartGear_Online.Migrations
                     b.HasKey("ProductId");
 
                     b.HasIndex("Category");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("IX_Products_IsActive");
 
                     b.HasIndex("ProductName")
                         .IsUnique();

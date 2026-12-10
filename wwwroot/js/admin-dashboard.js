@@ -1,117 +1,127 @@
-// ================================================
-// Admin Dashboard JavaScript - SmartGear Online
-// Renders the revenue chart from server data and
-// manages the period filter buttons.
-// ================================================
+// ============================================================================
+// SmartGear Online — Admin Dashboard Chart (Admin/Dashboard)
+// ============================================================================
 
-(function () {
-    'use strict';
+var revenueChart = null;
 
-    var revenueChart = null;
+function parseDailyRevenue(canvas) {
+    if (window.__dailyRevenue && Array.isArray(window.__dailyRevenue)) {
+        return window.__dailyRevenue;
+    }
+    if (!canvas || !canvas.dataset.dailyRevenue) {
+        return [];
+    }
+    try {
+        var parsed = JSON.parse(canvas.dataset.dailyRevenue);
+        window.__dailyRevenue = Array.isArray(parsed) ? parsed : [];
+        return window.__dailyRevenue;
+    } catch (e) {
+        console.error('Failed to parse daily revenue dataset:', e);
+        return [];
+    }
+}
 
-    document.addEventListener('DOMContentLoaded', function () {
-        initRevenueChart();
+function filterByPeriod(period) {
+    var buttons = document.querySelectorAll('.tf-btn');
+    buttons.forEach(function (btn) {
+        btn.classList.remove('active');
+        if (btn.textContent.toLowerCase().indexOf(period) !== -1) {
+            btn.classList.add('active');
+        }
     });
 
-    // Called from the period filter buttons (onclick="filterByPeriod('month')")
-    window.filterByPeriod = function (period) {
-        var buttons = document.querySelectorAll('.btn-group .btn');
-        buttons.forEach(function (btn) {
-            btn.classList.remove('active');
-        });
-
-        var labels = { 'month': 'month', 'quarter': 'quarter', 'year': 'year' };
-        var activeKey = labels[period] || 'month';
-
-        var target = null;
-        buttons.forEach(function (btn) {
-            if (btn.onclick && btn.onclick.toString().indexOf("'" + activeKey + "'") !== -1) {
-                target = btn;
-            }
-        });
-
-        if (!target) {
-            // Fallback: the button carrying the matching label text
-            target = Array.prototype.find.call(buttons, function (btn) {
-                return btn.textContent.trim().toLowerCase().indexOf(activeKey) !== -1;
-            });
-        }
-
-        if (target) {
-            target.classList.add('active');
-        }
-
-        var headerLabel = document.querySelector('.card-header h5 i.fa-chart-bar');
-        var chartTitle = headerLabel ? headerLabel.closest('h5') : null;
-        if (chartTitle) {
-            var title = period === 'quarter'
-                ? 'Revenue This Quarter'
-                : period === 'year'
-                    ? 'Revenue This Year'
-                    : 'Revenue This Month';
-            chartTitle.textContent = title.replace('Revenue ', '');
-            chartTitle.innerHTML = '<i class="fas fa-chart-bar me-2"></i> ' + title;
-        }
-    };
-
-    function initRevenueChart() {
-        var canvas = document.getElementById('revenueChart');
-        if (!canvas || typeof Chart === 'undefined') return;
-
-        var data = window.__dailyRevenue || [];
-
-        var labels = data.map(function (d) { return d.dateLabel; });
-        var values = data.map(function (d) { return parseFloat(d.revenue) || 0; });
-        var orderCounts = data.map(function (d) { return d.orderCount || 0; });
-
-        revenueChart = new Chart(canvas.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [
-                    {
-                        label: 'Revenue (R)',
-                        data: values,
-                        backgroundColor: 'rgba(13, 110, 253, 0.7)',
-                        borderColor: 'rgba(13, 110, 253, 1)',
-                        borderWidth: 1,
-                        yAxisID: 'y'
-                    },
-                    {
-                        label: 'Orders',
-                        data: orderCounts,
-                        type: 'line',
-                        borderColor: 'rgba(25, 135, 84, 1)',
-                        backgroundColor: 'rgba(25, 135, 84, 0.15)',
-                        pointBackgroundColor: 'rgba(25, 135, 84, 1)',
-                        tension: 0.3,
-                        yAxisID: 'y1'
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    mode: 'index',
-                    intersect: false
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        title: { display: true, text: 'Revenue (R)' }
-                    },
-                    y1: {
-                        beginAtZero: true,
-                        position: 'right',
-                        grid: { drawOnChartArea: false },
-                        title: { display: true, text: 'Orders' }
-                    }
-                },
-                plugins: {
-                    legend: { display: true, position: 'bottom' }
-                }
-            }
-        });
+    var chartTitle = document.querySelector('.sg-chart-header .sg-panel-title');
+    if (chartTitle) {
+        chartTitle.textContent = period === 'quarter'
+            ? 'Revenue & Order Velocity — This Quarter'
+            : period === 'year'
+                ? 'Revenue & Order Velocity — This Year'
+                : 'Revenue & Order Velocity — This Month';
     }
-})();
+
+    var canvas = document.getElementById('revenueChart');
+    var data = parseDailyRevenue(canvas);
+    if (data.length) {
+        updateChartData(data);
+    }
+}
+
+function updateChartData(dailyRevenue) {
+    var canvas = document.getElementById('revenueChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    var labels = dailyRevenue.map(function (d) { return d.dateLabel || d.DateLabel || ''; });
+    var values = dailyRevenue.map(function (d) { return parseFloat(d.revenue !== undefined ? d.revenue : d.Revenue) || 0; });
+    var orderCounts = dailyRevenue.map(function (d) { return parseInt(d.orderCount !== undefined ? d.orderCount : d.OrderCount, 10) || 0; });
+
+    if (revenueChart) {
+        revenueChart.destroy();
+    }
+
+    revenueChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Revenue (ZAR)',
+                    data: values,
+                    backgroundColor: 'rgba(204, 255, 0, 0.72)',
+                    borderColor: '#CCFF00',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Orders',
+                    data: orderCounts,
+                    type: 'line',
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.16)',
+                    pointBackgroundColor: '#3B82F6',
+                    pointRadius: 3,
+                    tension: 0.35,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#A1A1AA', font: { size: 11 } },
+                    grid: { color: 'rgba(255, 255, 255, 0.06)' }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#A1A1AA', font: { size: 11 } },
+                    grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                    title: { display: true, text: 'Revenue (ZAR)', color: '#A1A1AA', font: { size: 11 } }
+                },
+                y1: {
+                    beginAtZero: true,
+                    position: 'right',
+                    ticks: { color: '#A1A1AA', font: { size: 11 }, precision: 0 },
+                    grid: { drawOnChartArea: false },
+                    title: { display: true, text: 'Orders', color: '#A1A1AA', font: { size: 11 } }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    var canvas = document.getElementById('revenueChart');
+    if (canvas) {
+        var data = parseDailyRevenue(canvas);
+        updateChartData(data);
+    }
+});

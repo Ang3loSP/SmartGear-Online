@@ -1,226 +1,325 @@
-﻿@*
-    Customization Page (Customization/Create.cshtml)
-    Purpose: Allow customers to customize products with real-time preview
-    Question 4: Views - Interactive customization with JavaScript preview
-*@
-
-@using SmartGear_Online.Models
+﻿@using SmartGear_Online.Models
 @model Product
 
 @{
-    ViewData["Title"] = "Customize - " + Model.ProductName;  // FIXED: Changed & to +
+    ViewData["Title"] = "Customize - " + Model.ProductName;
+    var studioCat = (Model.Category ?? string.Empty).Trim();
+    var isJersey = string.Equals(studioCat, "Jerseys", StringComparison.OrdinalIgnoreCase);
+    var isShoes = string.Equals(studioCat, "Shoes", StringComparison.OrdinalIgnoreCase);
+    var isHats = string.Equals(studioCat, "Hats", StringComparison.OrdinalIgnoreCase);
+
+    var specLine1Label = isJersey ? "Fabric:" : isShoes ? "Upper:" : isHats ? "Crown:" : "Material:";
+    var specLine1Val = isJersey ? "Pro AeroMesh 165gsm" : isShoes ? "Engineered Knit + TPU" : isHats ? "6-Panel Ripstop" : "Thermo-Bonded PU";
+    var specLine2Val = isJersey ? "Heat-Fused Vinyl" : "Laser-Etched Crest";
+
+    var primaryTextLabel = isJersey ? "Player Name (Back)" : isShoes ? "Heel / Tongue Tag" : isHats ? "Front Crest Text" : "Kit Label";
+    var primaryTextDefault = isJersey ? "NKOSI" : isShoes ? "AERO" : isHats ? "SQUAD" : "PRO KIT";
+    var secondaryTextLabel = isJersey ? "Club / Sponsor Chest Text" : "Team / Club Name";
+    var secondaryTextDefault = "SMARTGEAR FC";
+    var customFeeLabel = isJersey ? "Custom Name & Number Print" : "Custom Colorway & Cresting";
 }
 
-<div class="container-fluid my-5">
-    <div class="row">
-        <!-- LEFT SIDE: Product Preview -->
-        <div class="col-md-6 mb-4">
-            <div class="card shadow-sm custom-preview">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-eye me-2"></i> Live Preview</h5>
-                </div>
+<section class="sg-section">
+    <div class="sg-container">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="productIdHidden" value="@Model.ProductId" />
+        <input type="hidden" id="productCategoryHidden" value="@studioCat" />
+        <input type="hidden" id="productBasePrice" value="@Model.Price.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" />
 
-                <div class="card-body text-center p-5">
-                    <div class="position-relative mb-4" style="height: 400px; overflow: hidden;">
-                        <img id="previewImage" src="@Model.ImageUrl" alt="@Model.ProductName" style="width: 100%; height: 100%; object-fit: contain;">
-                        <div id="colorOverlay" class="position-absolute top-0 start-0 w-100 h-100" style="background-color: rgba(255, 0, 0, 0); pointer-events: none;"></div>
-                        @if (!string.IsNullOrEmpty(ViewBag.CustomText))
+        <!-- Studio Header -->
+        <div class="sg-catalog-header sg-hairline-b">
+            <div>
+                <span class="sg-section-kicker sg-text-volt">Pro Kit Engine • @(string.IsNullOrEmpty(studioCat) ? "Custom" : studioCat)</span>
+                <h1 class="sg-display sg-page-title">Customizer Studio — @Model.ProductName</h1>
+            </div>
+            <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId" class="sg-btn-ghost sg-btn-sm">
+                ← Product Specs
+            </a>
+        </div>
+
+        <!-- 2-Column Studio Workspace -->
+        <div class="sg-grid-12 sg-items-start">
+            <!-- Left: Sticky Live Studio Canvas -->
+            <div class="sg-col-span-7 sg-studio-sticky">
+                <div class="sg-card sg-overflow-hidden">
+                    <div class="sg-studio-toolbar sg-hairline-b">
+                        @if (isJersey)
                         {
-                            <div class="position-absolute bottom-0 start-50 translate-middle-x bg-dark text-white px-3 py-2 rounded">
-                                <p id="textPreview" class="mb-0 fw-bold">@ViewBag.CustomText</p>
+                            <div class="sg-nav-pill-group">
+                                <button type="button" id="btnViewFront" class="sg-nav-tab active">Front View</button>
+                                <button type="button" id="btnViewBack" class="sg-nav-tab">Back View</button>
                             </div>
                         }
+                        else
+                        {
+                            <span class="sg-badge sg-badge-dark">
+                                <span class="sg-dot-volt"></span>
+                                <span>Live 360° Profile</span>
+                            </span>
+                        }
+                        <span class="sg-studio-dpi">300 DPI Sublimation Ready</span>
                     </div>
 
-                    <h4 class="mb-2">@Model.ProductName</h4>
-                    <p class="text-muted mb-3">@Model.Description</p>
+                    <div class="sg-studio-stage sg-studio-gradient">
+                        <svg id="studioProductSvg" class="sg-studio-svg" viewBox="0 0 400 400" fill="none" aria-label="Live custom preview" data-category="@studioCat">
+                            @if (isJersey)
+                            {
+                                <!-- Main Torso & Sleeves -->
+                                <path d="M126 68 L164 54 Q200 76 236 54 L274 68 L342 124 L308 168 L276 144 L276 342 Q200 350 124 342 L124 144 L92 168 L58 124 Z"
+                                      fill="#121216" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linejoin="round" data-edit="body" />
+                                <path d="M124 165 L276 125 L276 195 L124 235 Z" fill="rgba(255,255,255,0.05)" />
 
-                    <div class="mb-4 pb-4 border-bottom">
-                        <p class="text-muted mb-2">Base Price</p>
-                        <h3 class="text-primary fw-bold">R<span id="displayPrice">@Model.Price.ToString("F2")</span></h3>
-                    </div>
+                                <!-- Volt Collar, Cuffs & Side Stripes -->
+                                <path d="M164 54 Q200 84 236 54 L229 67 Q200 94 171 67 Z" fill="#CCFF00" data-edit="accent" />
+                                <path d="M58 124 L92 168 L100 158 L66 114 Z" fill="#CCFF00" data-edit="accent" />
+                                <path d="M342 124 L308 168 L300 158 L334 114 Z" fill="#CCFF00" data-edit="accent" />
+                                <path d="M124 152 L133 156 L133 342 L124 342 Z" fill="#CCFF00" data-edit="accent" />
+                                <path d="M276 152 L267 156 L267 342 L276 342 Z" fill="#CCFF00" data-edit="accent" />
 
-                    <div class="bg-light p-3 rounded">
-                        <h6 class="fw-bold mb-3">Your Customization:</h6>
-                        <ul class="list-unstyled">
-                            <li class="mb-2"><strong>Color:</strong> <span id="summaryColor">Select a color</span></li>
-                            <li class="mb-2"><strong>Logo:</strong> <span id="summaryLogo">No logo uploaded</span></li>
-                            <li class="mb-2"><strong>Custom Text:</strong> <span id="summaryText">None</span></li>
-                            <li class="mb-2"><strong>Quantity:</strong> <span id="summaryQuantity">1</span></li>
-                        </ul>
+                                <g id="stFrontGroup">
+                                    <g transform="translate(236, 124)">
+                                        <circle cx="0" cy="0" r="14" fill="rgba(0,0,0,0.45)" stroke="#CCFF00" stroke-width="2" data-edit="accent-stroke" />
+                                        <polygon points="1.5,-9 -7,1 0.5,1 -1.5,9 7,-1 -0.5,-1" fill="#CCFF00" data-edit="accent" />
+                                    </g>
+                                    <text id="stFrontTeam" x="200" y="180" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" letter-spacing="2.5" data-text="secondary">@secondaryTextDefault</text>
+                                    <text id="stFrontNum" x="200" y="246" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="62" fill="#FFFFFF" data-text="number">10</text>
+                                </g>
+
+                                <g id="stBackGroup" style="display:none;">
+                                    <text id="stBackName" x="200" y="138" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="24" fill="#FFFFFF" letter-spacing="4" data-text="primary">@primaryTextDefault</text>
+                                    <text id="stBackNum" x="200" y="256" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="112" fill="#FFFFFF" letter-spacing="-2" data-text="number">10</text>
+                                </g>
+                            }
+                            else if (isShoes)
+                            {
+                                <!-- Firm-Ground Studs -->
+                                <polygon points="78,266 92,266 89,284 81,284" fill="#CCFF00" data-edit="accent" />
+                                <polygon points="122,266 136,266 133,284 125,284" fill="#CCFF00" data-edit="accent" />
+                                <polygon points="228,266 242,266 240,283 232,283" fill="#CCFF00" data-edit="accent" />
+                                <polygon points="274,266 288,266 286,283 278,283" fill="#CCFF00" data-edit="accent" />
+                                <polygon points="316,263 329,261 328,278 320,279" fill="#CCFF00" data-edit="accent" />
+
+                                <!-- Knit Sock Collar -->
+                                <path d="M74 148 Q104 158 138 142 L154 176 L72 192 Z" fill="#18181B" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                                <path d="M74 148 Q104 158 138 142" stroke="#CCFF00" stroke-width="2.5" stroke-linecap="round" data-edit="accent-stroke" />
+
+                                <!-- Main Boot Upper -->
+                                <path d="M72 174 C64 198 64 232 74 252 L338 252 C354 252 358 236 344 224 C318 202 268 184 214 172 L144 154 C122 174 94 178 72 174 Z"
+                                      fill="#121216" stroke="rgba(255,255,255,0.24)" stroke-width="2" stroke-linejoin="round" data-edit="body" />
+
+                                <!-- External Heel Counter -->
+                                <path d="M72 174 C64 198 64 232 74 252 L134 252 C126 226 114 196 96 177 Z" fill="#09090B" fill-opacity="0.55" />
+
+                                <!-- Dynamic Speed Blades -->
+                                <path d="M138 228 Q205 212 288 220 Q218 230 144 240 Z" fill="#CCFF00" data-edit="accent" />
+                                <path d="M156 208 Q214 196 274 204 Q218 210 160 216 Z" fill="#FFFFFF" fill-opacity="0.82" />
+
+                                <!-- Lacing System -->
+                                <line x1="158" y1="160" x2="174" y2="154" stroke="#CCFF00" stroke-width="3" stroke-linecap="round" data-edit="accent-stroke" />
+                                <line x1="176" y1="166" x2="192" y2="160" stroke="#CCFF00" stroke-width="3" stroke-linecap="round" data-edit="accent-stroke" />
+                                <line x1="194" y1="172" x2="210" y2="166" stroke="#CCFF00" stroke-width="3" stroke-linecap="round" data-edit="accent-stroke" />
+                                <line x1="212" y1="178" x2="228" y2="172" stroke="#CCFF00" stroke-width="3" stroke-linecap="round" data-edit="accent-stroke" />
+
+                                <!-- Soleplate -->
+                                <path d="M72 252 L342 252 C348 252 348 262 338 264 L220 267 L154 267 L76 266 C68 265 68 255 72 252 Z"
+                                      fill="#09090B" stroke="#CCFF00" stroke-width="1.75" data-edit="accent-stroke" />
+
+                                <!-- Custom Heel & Side Text -->
+                                <g id="stShoeTextGroup">
+                                    <text x="98" y="232" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="13" fill="#FFFFFF" data-text="number">10</text>
+                                    <text x="218" y="196" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="11" fill="#FFFFFF" letter-spacing="1.5" data-text="primary">@primaryTextDefault</text>
+                                    <text x="200" y="316" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="12" fill="rgba(255,255,255,0.7)" letter-spacing="2" data-text="secondary">@secondaryTextDefault</text>
+                                </g>
+                            }
+                            else if (isHats)
+                            {
+                                <!-- Top Squatchee Button -->
+                                <ellipse cx="200" cy="112" rx="12" ry="5" fill="#CCFF00" data-edit="accent" />
+
+                                <!-- 6-Panel Dome Crown -->
+                                <path d="M98 228 C98 152 142 114 200 114 C258 114 302 152 302 228 Z"
+                                      fill="#121216" stroke="rgba(255,255,255,0.22)" stroke-width="2" data-edit="body" />
+
+                                <!-- Panel Seam Lines -->
+                                <path d="M200 114 L200 226" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+                                <path d="M166 119 C142 148 134 186 134 226" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+                                <path d="M234 119 C258 148 266 186 266 226" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+
+                                <!-- Ventilation Eyelets -->
+                                <circle cx="154" cy="152" r="3.5" fill="#09090B" stroke="#CCFF00" stroke-width="1.5" data-edit="accent-stroke" />
+                                <circle cx="246" cy="152" r="3.5" fill="#09090B" stroke="#CCFF00" stroke-width="1.5" data-edit="accent-stroke" />
+
+                                <!-- Center Crest Badge -->
+                                <rect x="178" y="156" width="44" height="36" rx="9" fill="#09090B" stroke="#CCFF00" stroke-width="2" data-edit="accent-stroke" />
+                                <g id="stHatNumberText">
+                                    <text x="200" y="179" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="14" fill="#FFFFFF" data-text="number">10</text>
+                                </g>
+
+                                <!-- Custom Front Crown Text -->
+                                <g id="stHatPrimaryText">
+                                    <text x="200" y="211" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="13" fill="#FFFFFF" letter-spacing="2" data-text="primary">@primaryTextDefault</text>
+                                </g>
+
+                                <!-- Curved Pre-Bent Visor / Brim -->
+                                <path d="M84 234 C122 214 278 214 316 234 C326 240 322 256 306 264 C252 286 148 286 94 264 C78 256 74 240 84 234 Z"
+                                      fill="#18181B" stroke="#CCFF00" stroke-width="2" data-edit="accent-stroke" />
+                                <path d="M94 256 C148 276 252 276 306 256" stroke="#CCFF00" stroke-width="1.5" stroke-opacity="0.75" data-edit="accent-stroke" />
+
+                                <!-- Under-Brim Team Label -->
+                                <g id="stHatSecondaryText">
+                                    <text x="200" y="314" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="12" fill="rgba(255,255,255,0.75)" letter-spacing="2" data-text="secondary">@secondaryTextDefault</text>
+                                </g>
+                            }
+                            else
+                            {
+                                <!-- Pro Match Football -->
+                                <circle cx="176" cy="196" r="96" fill="#121216" stroke="#CCFF00" stroke-width="2.5" data-edit="body" />
+                                <path d="M92 150 Q176 184 260 150" stroke="#CCFF00" stroke-width="2" stroke-opacity="0.7" data-edit="accent-stroke" />
+                                <path d="M88 232 Q176 204 264 232" stroke="#CCFF00" stroke-width="2" stroke-opacity="0.7" data-edit="accent-stroke" />
+                                <path d="M176 100 Q154 196 176 292" stroke="rgba(255,255,255,0.18)" stroke-width="1.75" />
+                                <path d="M176 100 Q198 196 176 292" stroke="rgba(255,255,255,0.18)" stroke-width="1.75" />
+
+                                <!-- Center Pentagon Badge -->
+                                <polygon points="176,162 208,185 196,222 156,222 144,185" fill="#09090B" stroke="#CCFF00" stroke-width="2.5" data-edit="accent-stroke" />
+                                <g id="stGearTextGroup">
+                                    <text x="176" y="201" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" data-text="number">10</text>
+                                    <text x="176" y="140" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="11" fill="#FFFFFF" letter-spacing="2" data-text="primary">@primaryTextDefault</text>
+                                    <text x="176" y="256" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="10" fill="#FFFFFF" letter-spacing="1.5" data-text="secondary">@secondaryTextDefault</text>
+                                </g>
+
+                                <!-- Agility Cone -->
+                                <path d="M86 244 Q92 238 98 244 L122 308 L62 308 Z" fill="#CCFF00" stroke="#09090B" stroke-width="2" stroke-linejoin="round" data-edit="accent" />
+                                <ellipse cx="92" cy="310" rx="36" ry="7" fill="#18181B" stroke="#CCFF00" stroke-width="2" data-edit="accent-stroke" />
+
+                                <!-- Hydration Bottle -->
+                                <rect x="292" y="152" width="22" height="12" rx="3" fill="#CCFF00" data-edit="accent" />
+                                <rect x="284" y="164" width="38" height="14" rx="4" fill="#18181B" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                                <rect x="278" y="178" width="50" height="132" rx="12" fill="#121216" stroke="rgba(255,255,255,0.22)" stroke-width="2" data-edit="body" />
+                                <line x1="312" y1="212" x2="312" y2="288" stroke="#CCFF00" stroke-width="3" stroke-linecap="round" data-edit="accent-stroke" />
+                            }
+                        </svg>
+
+                        <div class="sg-studio-meta">
+                            <span>@specLine1Label <strong>@specLine1Val</strong></span>
+                            <span>•</span>
+                            <span>Finish: <strong>@specLine2Val</strong></span>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- RIGHT SIDE: Customization Form -->
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-palette me-2"></i> Customize Your @Model.ProductName</h5>
+            <!-- Right: 3-Step Configuration Panel -->
+            <div class="sg-col-span-5 sg-studio-controls">
+                <!-- Step 1: Colorway -->
+                <div class="sg-card sg-studio-panel">
+                    <h2 class="sg-display sg-panel-heading">1. Product Colorway</h2>
+
+                    <div>
+                        <span class="sg-field-label">Primary Base Color</span>
+                        <div class="sg-swatch-row">
+                            <button type="button" class="stPrimarySwatch sg-tile-swatch sg-swatch-obsidian active" data-body="#121216" data-text="#FFFFFF" title="Obsidian Black" aria-label="Obsidian Black"></button>
+                            <button type="button" class="stPrimarySwatch sg-tile-swatch sg-swatch-cobalt" data-body="#1D4ED8" data-text="#FFFFFF" title="Cobalt Blue" aria-label="Cobalt Blue"></button>
+                            <button type="button" class="stPrimarySwatch sg-tile-swatch sg-swatch-crimson" data-body="#B91C1C" data-text="#FFFFFF" title="Crimson Red" aria-label="Crimson Red"></button>
+                            <button type="button" class="stPrimarySwatch sg-tile-swatch sg-swatch-emerald" data-body="#047857" data-text="#FFFFFF" title="Pitch Emerald" aria-label="Pitch Emerald"></button>
+                            <button type="button" class="stPrimarySwatch sg-tile-swatch sg-swatch-white" data-body="#F4F4F5" data-text="#09090B" title="Away White" aria-label="Away White"></button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="sg-field-label">Trim &amp; Detail Accent</span>
+                        <div class="sg-swatch-row">
+                            <button type="button" class="stAccentSwatch sg-tile-swatch sg-tile-swatch-sm sg-swatch-volt active" data-accent="#CCFF00" title="Volt Lime" aria-label="Volt Lime"></button>
+                            <button type="button" class="stAccentSwatch sg-tile-swatch sg-tile-swatch-sm sg-swatch-electric" data-accent="#3B82F6" title="Electric Blue" aria-label="Electric Blue"></button>
+                            <button type="button" class="stAccentSwatch sg-tile-swatch sg-tile-swatch-sm sg-swatch-gold" data-accent="#FACC15" title="Championship Gold" aria-label="Championship Gold"></button>
+                            <button type="button" class="stAccentSwatch sg-tile-swatch sg-tile-swatch-sm sg-swatch-coral" data-accent="#F43F5E" title="Hyper Coral" aria-label="Hyper Coral"></button>
+                            <button type="button" class="stAccentSwatch sg-tile-swatch sg-tile-swatch-sm sg-swatch-white" data-accent="#FFFFFF" title="Pure White" aria-label="Pure White"></button>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="card-body">
-                    <form id="customizationForm" method="post" enctype="multipart/form-data" asp-action="Create" asp-controller="Customization">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="productId" value="@Model.ProductId">
+                <!-- Step 2: Squad Personalization -->
+                <div class="sg-card sg-studio-panel">
+                    <h2 class="sg-display sg-panel-heading">2. Squad Personalization</h2>
 
-                        <!-- STEP 1: SELECT COLOR -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold"><i class="fas fa-palette me-2"></i> Step 1: Select Color</label>
-                            <p class="text-muted small">Choose your preferred color for the product</p>
-                            <div class="row g-2" id="colorSelector">
-                                <div class="col-6">
-                                    <input type="radio" name="color" id="colorRed" value="Red" class="btn-check" onchange="updatePreview()">
-                                    <label for="colorRed" class="btn btn-outline-danger w-100"><i class="fas fa-circle me-2" style="color: red;"></i> Red</label>
-                                </div>
-                                <div class="col-6">
-                                    <input type="radio" name="color" id="colorBlue" value="Blue" class="btn-check" onchange="updatePreview()" checked>
-                                    <label for="colorBlue" class="btn btn-outline-primary w-100"><i class="fas fa-circle me-2" style="color: blue;"></i> Blue</label>
-                                </div>
-                                <div class="col-6">
-                                    <input type="radio" name="color" id="colorGreen" value="Green" class="btn-check" onchange="updatePreview()">
-                                    <label for="colorGreen" class="btn btn-outline-success w-100"><i class="fas fa-circle me-2" style="color: green;"></i> Green</label>
-                                </div>
-                                <div class="col-6">
-                                    <input type="radio" name="color" id="colorYellow" value="Yellow" class="btn-check" onchange="updatePreview()">
-                                    <label for="colorYellow" class="btn btn-outline-warning w-100"><i class="fas fa-circle me-2" style="color: orange;"></i> Yellow</label>
-                                </div>
-                                <div class="col-6">
-                                    <input type="radio" name="color" id="colorWhite" value="White" class="btn-check" onchange="updatePreview()">
-                                    <label for="colorWhite" class="btn btn-outline-secondary w-100"><i class="fas fa-circle me-2" style="color: gray;"></i> White</label>
-                                </div>
-                                <div class="col-6">
-                                    <input type="radio" name="color" id="colorBlack" value="Black" class="btn-check" onchange="updatePreview()">
-                                    <label for="colorBlack" class="btn btn-outline-dark w-100"><i class="fas fa-circle me-2" style="color: black;"></i> Black</label>
-                                </div>
+                    <div class="sg-grid sg-cols-2 sg-sm-cols-1">
+                        <div>
+                            <label for="stInputName" class="sg-field-label">@primaryTextLabel</label>
+                            <input id="stInputName" type="text" maxlength="14" value="@primaryTextDefault" class="sg-input sg-display sg-input-upper" />
+                        </div>
+                        <div>
+                            <label for="stInputNum" class="sg-field-label">Squad Number</label>
+                            <input id="stInputNum" type="text" maxlength="2" value="10" class="sg-input sg-display sg-input-center" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="stInputTeam" class="sg-field-label">@secondaryTextLabel</label>
+                        <input id="stInputTeam" type="text" maxlength="18" value="@secondaryTextDefault" class="sg-input sg-input-upper" />
+                    </div>
+
+                    <div>
+                        <span class="sg-field-label">@(isShoes ? "Boot / Shoe Size (UK)" : isJersey ? "Fit & Size" : "Size Option")</span>
+                        @if (isShoes)
+                        {
+                            <div class="sg-size-grid">
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="UK 7">7</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="UK 8">8</button>
+                                <button type="button" class="stSizeBtn sg-size-btn active" data-size="UK 9">9</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="UK 10">10</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="UK 11">11</button>
                             </div>
-                        </div>
-
-                        <hr>
-
-                        <!-- STEP 2: UPLOAD LOGO -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold"><i class="fas fa-image me-2"></i> Step 2: Upload Team Logo</label>
-                            <p class="text-muted small">Upload your team logo or emblem (JPG, PNG - Max 5MB)</p>
-                            <div class="input-group mb-3">
-                                <input type="file" class="form-control" id="logoUpload" name="logoFile" accept=".jpg,.jpeg,.png" onchange="handleLogoUpload(event)">
-                                <button class="btn btn-outline-primary" type="button"><i class="fas fa-cloud-upload-alt me-2"></i> Browse</button>
+                        }
+                        else if (isJersey)
+                        {
+                            <div class="sg-size-grid">
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="S">S</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="M">M</button>
+                                <button type="button" class="stSizeBtn sg-size-btn active" data-size="L">L</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="XL">XL</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="2XL">2XL</button>
                             </div>
-                            <div id="logoPreviewContainer" style="display: none;" class="mb-3">
-                                <img id="logoPreview" src="" alt="Logo Preview" style="max-width: 150px; max-height: 150px; border: 1px solid #ddd; padding: 5px; border-radius: 5px;">
-                                <br><small class="text-success"><i class="fas fa-check-circle me-1"></i> Logo uploaded successfully</small>
+                        }
+                        else
+                        {
+                            <div class="sg-size-grid">
+                                <button type="button" class="stSizeBtn sg-size-btn active" data-size="One Size">STD</button>
+                                <button type="button" class="stSizeBtn sg-size-btn" data-size="Youth">YTH</button>
                             </div>
-                            <small class="text-muted d-block"><i class="fas fa-info-circle me-1"></i> Logo will be placed in the top-right corner of your customization</small>
+                        }
+                    </div>
+                </div>
+
+                <!-- Step 3: Pricing & Add to Cart -->
+                <div class="sg-card sg-studio-panel">
+                    <div class="sg-price-breakdown">
+                        <div class="sg-price-row">
+                            <span>Base Product</span>
+                            <span id="stBasePrice" class="sg-tabular sg-text-primary">@("R" + Model.Price.ToString("F2"))</span>
                         </div>
-
-                        <hr>
-
-                        <!-- STEP 3: ADD CUSTOM TEXT -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold" for="customText"><i class="fas fa-font me-2" aria-hidden="true"></i> Step 3: Add Custom Text</label>
-                            <p class="text-muted small">Add player names, team name, or any custom text (Optional)</p>
-                            <div class="mb-3">
-                                <input type="text" class="form-control form-control-lg" id="customText" name="customText" placeholder="e.g., JOHN SMITH #23" maxlength="50" onchange="updatePreview()" oninput="updatePreview()">
-                                <small class="text-muted d-block mt-2">Character count: <span id="charCount">0</span>/50</small>
-                            </div>
+                        <div class="sg-price-row">
+                            <span>@customFeeLabel</span>
+                            <span class="sg-tabular sg-text-emerald">+ R120.00</span>
                         </div>
-
-                        <hr>
-
-                        <!-- STEP 4: SELECT QUANTITY -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold"><i class="fas fa-boxes me-2"></i> Step 4: Select Quantity</label>
-                            <p class="text-muted small">How many items would you like to order?</p>
-                            <div class="input-group mb-3">
-                                <button class="btn btn-outline-secondary" type="button" onclick="decrementQuantity()" aria-label="Decrease quantity"><i class="fas fa-minus"></i></button>
-                                <input type="number" class="form-control text-center" id="quantity" name="quantity" value="1" min="1" max="@Model.QuantityInStock" onchange="updatePreview()" aria-label="Quantity">
-                                <button class="btn btn-outline-secondary" type="button" onclick="incrementQuantity()" aria-label="Increase quantity"><i class="fas fa-plus"></i></button>
-                            </div>
-                            <small class="text-muted">Available: @Model.QuantityInStock units</small>
+                        <div class="sg-price-total sg-hairline-t">
+                            <span>Total Unit Price</span>
+                            <span id="stTotalPrice" class="sg-tabular sg-text-volt">@("R" + (Model.Price + 120).ToString("F2"))</span>
                         </div>
+                    </div>
 
-                        <hr>
-
-                        <!-- PRICE SUMMARY -->
-                        <div class="bg-light p-3 rounded mb-4">
-                            <div class="d-flex justify-content-between align-items-center mb-2"><span>Unit Price:</span><span>R<span id="unitPrice">@Model.Price.ToString("F2")</span></span></div>
-                            <div class="d-flex justify-content-between align-items-center mb-2"><span>Quantity:</span><span id="quantityDisplay">1</span></div>
-                            <div class="border-top pt-2 d-flex justify-content-between align-items-center"><strong>Total:</strong><h5 class="text-primary fw-bold mb-0">R<span id="totalPrice">@Model.Price.ToString("F2")</span></h5></div>
-                        </div>
-
-                        <!-- ACTION BUTTONS -->
-                        <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary btn-lg" id="addToCartBtn"><i class="fas fa-shopping-cart me-2"></i> Add to Cart</button>
-                            <a asp-action="Index" asp-controller="Product" class="btn btn-outline-secondary btn-lg"><i class="fas fa-arrow-left me-2"></i> Continue Shopping</a>
-                        </div>
-
-                        <div class="alert alert-info mt-3 mb-0" role="alert">
-                            <i class="fas fa-info-circle me-2"></i>
-                            <strong>Note:</strong> You can always edit your customization in your shopping cart before checkout.
-                        </div>
-                    </form>
+                    <button type="button" id="stAddToCartBtn" class="sg-btn-volt sg-w-full sg-volt-glow">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <circle cx="9" cy="21" r="1"></circle>
+                            <circle cx="20" cy="21" r="1"></circle>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                        </svg>
+                        <span>ADD CUSTOM GEAR TO CART</span>
+                    </button>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
-    <script>
-        const basePrice = @Model.Price;
-
-        function updatePreview() {
-            const selectedColor = document.querySelector('input[name="color"]:checked');
-            if (selectedColor) {
-                document.getElementById('summaryColor').textContent = selectedColor.value;
-                const colorMap = { 'Red': 'rgba(255, 0, 0, 0.2)', 'Blue': 'rgba(0, 0, 255, 0.2)', 'Green': 'rgba(0, 128, 0, 0.2)', 'Yellow': 'rgba(255, 255, 0, 0.2)', 'White': 'rgba(255, 255, 255, 0.1)', 'Black': 'rgba(0, 0, 0, 0.3)' };
-                document.getElementById('colorOverlay').style.backgroundColor = colorMap[selectedColor.value] || 'rgba(255, 0, 0, 0.2)';
-            }
-            const customText = document.getElementById('customText').value;
-            document.getElementById('summaryText').textContent = customText || 'None';
-            document.getElementById('textPreview').textContent = customText;
-            document.getElementById('charCount').textContent = customText.length;
-            const quantity = parseInt(document.getElementById('quantity').value) || 1;
-            document.getElementById('summaryQuantity').textContent = quantity;
-            document.getElementById('quantityDisplay').textContent = quantity;
-            const totalPrice = (basePrice * quantity).toFixed(2);
-            document.getElementById('totalPrice').textContent = totalPrice;
-            document.getElementById('displayPrice').textContent = totalPrice;
-        }
-
-        function handleLogoUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                if (file.size > 5 * 1024 * 1024) { alert('File size must be less than 5MB'); event.target.value = ''; return; }
-                if (!['image/jpeg', 'image/png'].includes(file.type)) { alert('Please upload a JPG or PNG file'); event.target.value = ''; return; }
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('logoPreview').src = e.target.result;
-                    document.getElementById('logoPreviewContainer').style.display = 'block';
-                    document.getElementById('summaryLogo').textContent = file.name;
-                };
-                reader.readAsDataURL(file);
-            }
-        }
-
-        function incrementQuantity() {
-            const quantityInput = document.getElementById('quantity');
-            const maxQuantity = parseInt(quantityInput.max);
-            const currentValue = parseInt(quantityInput.value) || 1;
-            if (currentValue < maxQuantity) { quantityInput.value = currentValue + 1; updatePreview(); }
-        }
-
-        function decrementQuantity() {
-            const quantityInput = document.getElementById('quantity');
-            const currentValue = parseInt(quantityInput.value) || 1;
-            if (currentValue > 1) { quantityInput.value = currentValue - 1; updatePreview(); }
-        }
-
-        document.addEventListener('DOMContentLoaded', function() { updatePreview(); });
-    </script>
-}
-
-@section Styles {
-    <link rel="stylesheet" href="~/css/customization.css" />
+    <script src="~/js/customizer.js"></script>
 }

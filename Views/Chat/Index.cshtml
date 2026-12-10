@@ -4,323 +4,69 @@
     ViewData["Title"] = "Live Chat - SmartGear Online";
 }
 
-<link rel="stylesheet" href="~/css/chat.css" />
-
-<div class="container my-5">
-    <div class="card shadow-sm chat-card">
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h5 class="mb-0">
-                <i class="fas fa-comments me-2"></i> Live Support Chat
-            </h5>
-            <span id="connectionBadge" class="badge bg-secondary">Connecting...</span>
-        </div>
-
-        <div class="card-body p-0">
-            <div class="chat-layout">
-                <!-- MESSAGES PANE -->
-                <div class="chat-messages-pane">
-                    <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
-
-                    <div id="typingIndicator" class="typing-indicator text-muted" style="display:none;">
-                        <span class="typing-dots"><span></span><span></span><span></span></span>
-                        <span id="typingText"></span>
+<section class="sg-py-6">
+    <div class="sg-container">
+        <div class="sg-rounded-card sg-bg-surface sg-border sg-overflow-hidden">
+            <div class="sg-px-5 sg-py-4 sg-border-b sg-flex sg-items-center sg-justify-between sg-wrap sg-gap-3">
+                <div class="sg-flex sg-items-center sg-gap-3">
+                    <div class="sg-w-8 sg-h-8 sg-rounded-card sg-bg-cobalt/20 sg-border sg-border-cobalt/30 sg-text-cobalt sg-flex sg-items-center sg-justify-center">
+                        <i class="fas fa-comments"></i>
                     </div>
-
-                    <div id="privateTargetBar" class="private-target" style="display:none;">
-                        <span>
-                            <i class="fas fa-lock me-1"></i>
-                            Messaging <strong id="privateTargetName"></strong>
-                        </span>
-                        <button type="button" id="cancelPrivateBtn" class="btn btn-sm btn-outline-secondary">Cancel</button>
-                    </div>
-
-                    <div class="chat-composer">
-                        <input id="messageInput" class="form-control" maxlength="500"
-                               placeholder="Type a message to the team..." autocomplete="off"
-                               aria-label="Message" />
-                        <button id="sendButton" class="btn btn-primary" title="Send" aria-label="Send message">
-                            <i class="fas fa-paper-plane" aria-hidden="true"></i>
-                        </button>
+                    <div>
+                        <h5 class="sg-font-display sg-font-bold sg-text-base sg-text-primary">Live Support Chat</h5>
+                        <span id="connectionBadge" class="sg-px-2 sg-py-0.5 sg-rounded-btn sg-bg-surface sg-border sg-text-xs sg-font-bold sg-text-zinc-400">Connecting...</span>
                     </div>
                 </div>
+            </div>
 
-                <!-- ACTIVE USERS SIDEBAR (ADMIN ONLY) -->
-                <div class="chat-users-pane" id="activeUsersPanel" @(User.IsInRole("Admin") ? "" : "hidden")>
-                    <div class="p-3">
-                        <h6 class="mb-1"><i class="fas fa-users me-1"></i> Online</h6>
-                        <p class="text-muted small mb-2" id="userCount">0 users online</p>
-                        <ul id="activeUsersList" class="list-unstyled chat-users-list"></ul>
+            <div class="sg-p-0">
+                <div class="sg-flex sg-h-500px">
+                    <!-- Messages Pane -->
+                    <div class="sg-flex-1 sg-border-r sg-border-l sg-overflow-hidden sg-flex sg-flex-col">
+                        <div id="chatMessages" class="sg-flex-1 sg-overflow-auto sg-p-4 sg-space-y-4" aria-live="polite"></div>
+
+                        <div id="typingIndicator" class="sg-p-4 sg-text-xs sg-text-muted sg-hidden">
+                            <span class="sg-flex sg-items-center sg-gap-1">
+                                <span></span><span></span><span></span>
+                            </span>
+                            <span id="typingText"></span>
+                        </div>
+
+                        <div id="privateTargetBar" class="sg-px-4 sg-py-3 sg-border-t sg-bg-surface sg-flex sg-items-center sg-justify-between sg-hidden">
+                            <span class="sg-flex sg-items-center sg-gap-2 sg-text-xs sg-font-medium sg-text-primary">
+                                <i class="fas fa-lock sg-text-cobalt"></i>
+                                Messaging <strong id="privateTargetName" class="sg-text-zinc-200"></strong>
+                            </span>
+                            <button type="button" id="cancelPrivateBtn" class="sg-px-2 sg-py-1 sg-rounded-btn sg-text-xs sg-text-zinc-400 sg-text-rose sg-transition">Cancel</button>
+                        </div>
+
+                        <div class="sg-border-t sg-bg-obsidian/50 sg-p-4 sg-flex sg-gap-3">
+                            <input id="messageInput" type="text" maxlength="500" placeholder="Type a message to the team..." autocomplete="off" aria-label="Message" class="sg-flex-1 sg-bg-surface sg-border sg-rounded-btn sg-px-3 sg-py-2-5 sg-text-xs sg-text-white sg-placeholder-zinc-500 sg-focus-border-volt" />
+                            <button id="sendButton" class="sg-px-4 sg-py-2-5 sg-rounded-btn sg-bg-volt sg-hover-bg-volt sg-text-volt-fg sg-font-bold sg-text-xs" title="Send">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Users Sidebar (Admin only) -->
+                    <div id="activeUsersPanel" class="sg-w-64 sg-border-l sg-bg-surface sg-overflow-hidden @(User.IsInRole("Admin") ? "" : "sg-hidden")">
+                        <div class="sg-p-4 sg-border-b">
+                            <h6 class="sg-font-display sg-font-bold sg-text-xs sg-uppercase sg-tracking-wide sg-text-primary sg-mb-1">
+                                <i class="fas fa-users sg-mr-1"></i> Online
+                            </h6>
+                            <p class="sg-text-xs sg-text-muted sg-mb-3" id="userCount">0 users online</p>
+                            <ul id="activeUsersList" class="sg-list-none sg-p-0"></ul>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@@8.0.9/dist/browser/signalr.min.js"></script>
-    <script>
-        (function () {
-            'use strict';
-
-            var currentUserId = @Html.Raw(JsonSerializer.Serialize(User.Identity?.Name));
-            var isAdmin = '@(User.IsInRole("Admin") ? "true" : "false")' === 'true';
-            var privateTarget = null; // { userId, userName }
-
-            var connection = new signalR.HubConnectionBuilder()
-                .withUrl('/chathub')
-                .configureLogging(signalR.LogLevel.Warning)
-                .withAutomaticReconnect()
-                .build();
-
-            // ---------- DOM helpers ----------
-
-            var messagesEl = document.getElementById('chatMessages');
-            var typingEl = document.getElementById('typingIndicator');
-            var typingTextEl = document.getElementById('typingText');
-            var statusBadge = document.getElementById('connectionBadge');
-            var input = document.getElementById('messageInput');
-            var sendBtn = document.getElementById('sendButton');
-
-            function scrollToBottom() {
-                if (messagesEl) {
-                    messagesEl.scrollTop = messagesEl.scrollHeight;
-                }
-            }
-
-            function setStatus(state) {
-                statusBadge.className = 'badge ';
-                if (state === 'connected') {
-                    statusBadge.className += 'bg-success';
-                    statusBadge.textContent = 'Connected';
-                } else if (state === 'connecting') {
-                    statusBadge.className += 'bg-secondary';
-                    statusBadge.textContent = 'Connecting...';
-                } else {
-                    statusBadge.className += 'bg-danger';
-                    statusBadge.textContent = 'Disconnected';
-                }
-            }
-
-            // XSS-safe message rendering (uses textContent, never innerHTML)
-            function appendMessage(msg) {
-                if (!messagesEl) return;
-
-                var wrapper = document.createElement('div');
-                wrapper.className = 'chat-message';
-                if (msg.isPrivate || msg.isAdmin) wrapper.classList.add('is-special');
-                var isSelf = msg.userId === currentUserId;
-
-                var header = document.createElement('div');
-                header.className = 'msg-header';
-
-                var name = document.createElement('span');
-                name.className = 'msg-user';
-                if (msg.isAdmin) name.classList.add('admin');
-                name.textContent = msg.userName + (msg.isPrivate ? ' (private)' : '');
-
-                var time = document.createElement('span');
-                time.className = 'msg-time';
-                time.textContent = msg.timestamp || '';
-
-                header.appendChild(name);
-                header.appendChild(time);
-
-                var body = document.createElement('div');
-                body.className = 'msg-body';
-                body.textContent = msg.message;
-
-                wrapper.appendChild(header);
-                wrapper.appendChild(body);
-                messagesEl.appendChild(wrapper);
-                scrollToBottom();
-            }
-
-            function appendSystemMessage(text) {
-                if (!messagesEl) return;
-                var el = document.createElement('div');
-                el.className = 'system-message';
-                el.textContent = text;
-                messagesEl.appendChild(el);
-                scrollToBottom();
-            }
-
-            function setTyping(userName, isTyping, excludeSelf) {
-                if (!typingEl || !typingTextEl) return;
-                if (excludeSelf && userName === currentUserId) return;
-                if (isTyping && userName === currentUserId) return;
-
-                typingEl.style.display = isTyping ? 'flex' : 'none';
-                typingTextEl.textContent = isTyping ? (userName + ' is typing...') : '';
-            }
-
-            function renderUsers(users) {
-                var list = document.getElementById('activeUsersList');
-                var count = document.getElementById('userCount');
-                if (!list) return;
-
-                if (!users) users = [];
-                var onlineUsers = users.filter(function (u) {
-                    return u.userId !== currentUserId;
-                });
-
-                list.innerHTML = '';
-                if (count) {
-                    count.textContent = onlineUsers.length + ' user' + (onlineUsers.length === 1 ? '' : 's') + ' online';
-                }
-
-                if (onlineUsers.length === 0) {
-                    var empty = document.createElement('li');
-                    empty.className = 'text-muted small';
-                    empty.textContent = 'No customers online right now.';
-                    list.appendChild(empty);
-                    return;
-                }
-
-                onlineUsers.forEach(function (u) {
-                    var li = document.createElement('li');
-                    li.className = 'chat-user-item';
-
-                    var nameSpan = document.createElement('span');
-                    nameSpan.className = 'chat-user-name';
-                    nameSpan.textContent = u.userName;
-
-                    var pmBtn = document.createElement('button');
-                    pmBtn.type = 'button';
-                    pmBtn.className = 'btn btn-sm btn-outline-primary';
-                    pmBtn.innerHTML = '<i class="fas fa-lock"></i>';
-                    pmBtn.title = 'Private message ' + u.userName;
-                    pmBtn.setAttribute('aria-label', 'Send a private message to ' + u.userName);
-                    pmBtn.addEventListener('click', function () {
-                        setPrivateTarget(u);
-                    });
-
-                    li.appendChild(nameSpan);
-                    li.appendChild(pmBtn);
-                    list.appendChild(li);
-                });
-            }
-
-            function setPrivateTarget(user) {
-                privateTarget = { userId: user.userId, userName: user.userName };
-                document.getElementById('privateTargetBar').style.display = 'flex';
-                document.getElementById('privateTargetName').textContent = user.userName;
-                input.placeholder = 'Private message to ' + user.userName + '...';
-                input.focus();
-            }
-
-            function clearPrivateTarget() {
-                privateTarget = null;
-                document.getElementById('privateTargetBar').style.display = 'none';
-                input.placeholder = 'Type a message to the team...';
-            }
-
-            // ---------- Hub events ----------
-
-            connection.on('ReceiveMessage', function (msg) {
-                appendMessage(msg);
-            });
-
-            connection.on('ReceivePrivateMessage', function (msg) {
-                appendMessage(msg);
-            });
-
-            connection.on('PrivateMessageSent', function (msg) {
-                appendMessage(msg);
-            });
-
-            connection.on('UserTyping', function (userName, isTyping) {
-                setTyping(userName, isTyping, true);
-            });
-
-            connection.on('UserCountUpdated', function (count) {
-                var el = document.getElementById('userCount');
-                if (el) el.textContent = count + ' users online';
-            });
-
-            connection.on('UserConnected', function (data) {
-                appendSystemMessage(data.userName + ' has joined the chat');
-            });
-
-            connection.on('UserDisconnected', function (data) {
-                appendSystemMessage(data.userName + ' has left the chat');
-            });
-
-            connection.on('ActiveUsersList', function (users) {
-                renderUsers(users);
-            });
-
-            connection.on('ErrorMessage', function (message) {
-                appendSystemMessage(message);
-            });
-
-            // ---------- Sending ----------
-
-            function sendMessage() {
-                var text = input.value.trim();
-                if (!text) return;
-                if (connection.state !== signalR.HubConnectionState.Connected) {
-                    appendSystemMessage('You are not connected yet. Please wait...');
-                    return;
-                }
-
-                if (privateTarget) {
-                    connection.invoke('SendPrivateMessage', privateTarget.userId, text)
-                        .catch(function (err) { console.error(err); });
-                } else {
-                    connection.invoke('SendMessage', text)
-                        .catch(function (err) { console.error(err); });
-                }
-
-                if (currentUserId) {
-                    connection.invoke('UserTyping', currentUserId, false).catch(function () { });
-                }
-                input.value = '';
-                input.focus();
-            }
-
-            sendBtn.addEventListener('click', sendMessage);
-            input.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                }
-            });
-
-            input.addEventListener('input', function () {
-                if (currentUserId && connection.state === signalR.HubConnectionState.Connected) {
-                    connection.invoke('UserTyping', currentUserId, true).catch(function () { });
-                }
-            });
-
-            document.getElementById('cancelPrivateBtn').addEventListener('click', clearPrivateTarget);
-
-            // ---------- Lifecycle ----------
-
-            connection.onreconnecting(function () { setStatus('connecting'); });
-            connection.onreconnected(function () {
-                setStatus('connected');
-                if (isAdmin) {
-                    connection.invoke('GetActiveUsers').then(renderUsers).catch(function () { });
-                }
-            });
-            connection.onclose(function () { setStatus('disconnected'); });
-
-            connection.start()
-                .then(function () {
-                    setStatus('connected');
-                    appendSystemMessage('Connected to live support. Welcome to SmartGear!');
-                    if (isAdmin) {
-                        connection.invoke('GetActiveUsers').then(renderUsers).catch(function () { });
-                    } else {
-                        var usersPanel = document.getElementById('activeUsersPanel');
-                        if (usersPanel) usersPanel.hidden = true;
-                    }
-                })
-                .catch(function (err) {
-                    setStatus('disconnected');
-                    appendSystemMessage('Failed to connect to chat: ' + err.message);
-                });
-        })();
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.9/dist/browser/signalr.min.js"></script>
+    <meta name="current-user-id" content="@Html.Raw(JsonSerializer.Serialize(User.Identity?.Name))">
+    <meta name="is-admin" content="@(User.IsInRole("Admin") ? "true" : "false")">
+    <script src="~/js/chat-page.js"></script>
 }

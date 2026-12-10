@@ -1,9 +1,10 @@
 # SmartGear Online 🛒
 
-> A fully functional e-commerce web application built with **ASP.NET Core 8 MVC** & **C#**, developed as part of the Full Stack Web & Software Development programme at the Academic Institute of Excellence (AIE).
+> A production-grade e-commerce web application built with **ASP.NET Core 8 MVC** & **C#**, developed as part of the Full Stack Web & Software Development programme at the Academic Institute of Excellence (AIE).
 
 ## Live Demo 
 > Deployed on Azure - https://smartgear-angelopuza-bge0fma2hcfzfwdf.southafricanorth-01.azurewebsites.net/
+
 ---
 
 ## 📌 Overview
@@ -20,14 +21,16 @@ The platform supports product browsing, session-based cart management, order pro
 |---|---|
 | Framework | ASP.NET Core 8.0 MVC |
 | Language | C# |
-| Database | SQL Server (LocalDB for development) |
+| Database | SQL Server (LocalDB dev / Azure SQL prod) |
 | ORM | Entity Framework Core 8 (code-first migrations) |
 | Auth | ASP.NET Core Identity (roles: Admin, Customer) |
 | Real-Time | SignalR (chat & inventory hubs) |
 | Email | SMTP via MailKit (`NotificationService`; logs locally when unconfigured) |
-| Testing | xUnit + Moq (`SmartGearOnline.Tests`, 31 passing) |
+| Testing | xUnit (`SmartGearOnline.Tests`, 53 passing) |
 | Caching | In-memory cache + response caching |
-| Cloud | Microsoft Azure |
+| Cloud | Microsoft Azure (Azure App Service) |
+| Container | Docker (multi-stage build) |
+| CI/CD | GitHub Actions (build, test with `TreatWarningsAsErrors`, publish) |
 | Dev Tools | Visual Studio 2022, SSMS, Git |
 
 ---
@@ -42,21 +45,24 @@ The platform supports product browsing, session-based cart management, order pro
 - **Order Processing** — full lifecycle from cart → checkout → confirmation → tracking
 - **Admin Dashboard** — sales metrics, low-stock alerts, recent orders & inventory management
 - **Real-Time Chat** — SignalR-powered live chat hub
-- **Security** — CSRF protection, security headers middleware, account lockout & cookie hardening
+- **Security** — CSRF protection, security headers middleware (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy), rate limiting on login/register, cookie hardening, data protection key persistence
 - **Reporting** — sales reports, revenue breakdowns & inventory status
-- **Testing** — 31 automated xUnit/Moq tests (all passing) covering cart totals, discount-code validation, order status transitions & transactional integrity
+- **Testing** — 53 automated xUnit tests (all passing) covering cart totals, discount-code validation, order status transitions, transactional integrity, product pagination/search/category, repository queries & email queue behaviour
+- **Health** — `/health` endpoint (EF Core db check) for load balancer / uptime monitoring
+- **Reliability** — `EnableRetryOnFailure` on DbContext, bounded email channel with blocking write (no silent drops), graceful graceful-shutdown considerations
 
 ---
 
 ## 🏗 Architecture
 
 - **Pattern:** MVC (Model-View-Controller) with Repository & Service layers
-- **Repository Pattern:** `IProductRepository`, `IOrderRepository`, `ICartRepository` — data access abstracted from controllers
+- **Repository Pattern:** `IProductRepository`, `IOrderRepository` — data access abstracted from controllers; DB-level pagination (Skip/Take in SQL), missing indexes added for `Products.IsActive` and `Orders(Status, OrderDate)`
 - **Service Layer:** `IOrderService`, `ICartService`, `INotificationService`, `IReportService` — business logic isolated from controllers; outbound emails are queued on a bounded channel (`EmailQueue`) and drained off the request path by a background worker (`EmailWorker`)
-- **Middleware:** Custom request logging middleware & security headers middleware
+- **Middleware:** Custom request logging, **security headers** (CSP, clickjacking, referrer policy, permissions policy), **correlation ID** (`X-Request-ID`) middleware for distributed tracing
 - **Filters:** Global exception filter & logging action filter
-- **Database:** Relational schema with EF Core code-first migrations & seed data
+- **Database:** Relational schema with EF Core code-first migrations & seed data; automatic migration on startup (`Database.MigrateAsync()`)
 - **Session:** Shopping cart persisted in server-side session as JSON
+- **Rate Limiting:** Fixed-window policies (10 req/min on login/register, 120 req/min on API)
 
 ---
 
@@ -81,7 +87,8 @@ read from .NET user-secrets — **the password is never stored in source control
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - [SQL Server](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) or SQL Server LocalDB
-- [Visual Studio 2022](https://visualstudio.microsoft.com/)
+- [Visual Studio 2022](https://visualstudio.microsoft.com/) (optional)
+- [Docker](https://www.docker.com/) (optional, for containerised deployment)
 
 ### Setup
 
@@ -115,8 +122,7 @@ read from .NET user-secrets — **the password is never stored in source control
    ```
    > Not strictly required for local dev — the app now calls `Database.MigrateAsync()`
    > automatically on startup, applying any pending migrations before seeding
-   > roles & the admin account. This step is still useful if you want migrations
-   > applied before first run, or want to inspect the schema beforehand.
+   > roles & the admin account.
 
 5. **Run the application**
    ```bash
@@ -140,60 +146,22 @@ read from .NET user-secrets — **the password is never stored in source control
    With `Email:Host` empty (the default), notifications are logged instead of
    sent, so the app works locally with no mail server.
 
----
+7. **(Optional) Build & run with Docker**
 
-## 📁 Project Structure
-
-```
-SmartGear Online/
-├── Controllers/
-│   ├── API/                  # REST API controllers (ProductsAPI)
-│   ├── AccountController.cs  # Register, login, logout, profile
-│   ├── AdminController.cs    # Admin dashboard & inventory (Admin role only)
-│   ├── CartController.cs     # Session-based cart management
-│   ├── CustomizationController.cs
-│   ├── HomeController.cs
-│   ├── OrderController.cs    # Checkout, confirmation, tracking, history
-│   └── ProductController.cs  # Product listing, details, search, CRUD
-├── Data/
-│   └── ApplicationDbContext.cs
-├── Extensions/
-│   └── SessionExtensions.cs  # JSON session helpers
-├── Filters/
-│   ├── GlobalExceptionFilter.cs
-│   └── LoggingActionsFilter.cs
-├── Hubs/
-│   ├── ChatHub.cs
-│   └── InventoryHub.cs
-├── Middleware/
-│   ├── RequestPathLoggingMiddleware.cs
-│   └── Security/SecurityHeadersMiddleware.cs
-├── Migrations/               # EF Core migrations
-├── Models/
-│   ├── ViewModels/           # CheckoutViewModel, LoginViewModel, etc.
-│   ├── ApplicationUser.cs
-│   ├── CartItem.cs
-│   ├── Category.cs
-│   ├── Customization.cs
-│   ├── Order.cs
-│   ├── OrderItem.cs
-│   ├── Product.cs
-│   └── ShoppingCart.cs
-├── Repositories/             # Data access layer
-├── Services/                 # Business logic layer
-├── Views/                    # Razor views (.cshtml)
-├── wwwroot/                  # Static assets (CSS, JS, lib)
-├── appsettings.json
-├── SmartGearOnline.Tests/    # xUnit + Moq test project (31 passing tests)
-└── Program.cs
-```
+   ```bash
+   docker build -t smartgear-online .
+   docker run -p 8080:8080 smartgear-online
+   ```
+   Navigate to `http://localhost:8080`. Health check available at `/health`.
 
 ---
 
 ## 🧪 Testing
 
-Automated tests live in `SmartGearOnline.Tests` (net8.0, xUnit + Moq) and run
+Automated tests live in `SmartGearOnline.Tests` (net8.0, xUnit) and run
 EF Core against an in-memory SQLite database — no SQL Server needed.
+
+**53 tests total** (31 original + 22 added during production-readiness work):
 
 Coverage:
 - **Order placement** — totals persist, stock is decremented, overselling / inactive
@@ -202,19 +170,40 @@ Coverage:
   case-insensitivity, and out-of-range caps
 - **Order status transitions** — forward-only state machine, cancellation restores
   stock in the same transaction, delivered is terminal
-- **Totals** — uses the current database price, shipping tiers, and tax
+- **Product repository** — DB-level pagination, inactive exclusion, count, search,
+  category filtering, name existence, cache invalidation on add
+- **Order repository** — customer orders, recent orders ordered by date,
+  order + items + product inclusion, unknown order returns null
+- **Email queue** — null safety, channel readability, bounded channel capacity
+- **Edge cases** — max order value, max items per order, cancel-then-reconfirm,
+  null cart, overlong discount codes
 
 Run the full suite with:
 ```bash
 dotnet test SmartGearOnline.Tests
 ```
-All **31 tests pass** (`Failed: 0`).
+All **53 tests pass** (`Failed: 0`).
+
+Build with warnings-as-errors (CI uses this):
+```bash
+dotnet build "SmartGear Online.sln" --configuration Release /p:TreatWarningsAsErrors=true
+```
 
 ---
 
 ## ☁ Deployment
 
-The application is configured for deployment to **Microsoft Azure App Service**. Update the connection string in `appsettings.json` (or via Azure App Service environment variables) before deploying.
+The application is configured for deployment to **Microsoft Azure App Service**.
+Update the connection string in `appsettings.json` (or via Azure App Service environment variables) before deploying.
+
+**CI/CD:** GitHub Actions workflow at
+`.github/workflows/master_smartgear-angelopuza.yml` runs on push to `master`:
+restore → build with `TreatWarningsAsErrors=true` → run tests → publish → deploy
+to Azure App Service production slot.
+
+**Docker:** Multi-stage Dockerfile at the repo root. Builds with the .NET 8 SDK,
+runs on `mcr.microsoft.com/dotnet/aspnet:8.0` as non-root user `appuser` on port
+8080, with a `/health` endpoint for orchestration health checks.
 
 ---
 
@@ -244,14 +233,18 @@ The following bugs were identified & resolved during development:
 | 18 | Discount codes hardcoded in the service | Moved to configuration (appsettings / user secrets) |
 | 19 | Emails fire-and-forgot from the request path | Bounded `EmailQueue` channel + background `EmailWorker` — ordered, no silent loss |
 | 20 | Prices presented as USD | Full ZAR (Rand) conversion across server, views & client-side JS |
-| 21 | Razor's email heuristic rendered `R@price` as literal text | Rewritten as explicit `@("R" + ...)` expressions (22 spots) plus other literal-leak fixes |
+| 21 | Razor's email heuristic rendered `R@price` as literal text | Rewritten as explicit `@("R" + ...)` expressions |
 | 22 | Unused `Inventory` model & dead code | Removed |
-| 23 | Mixed-OS look & missing focus affordances | Dark liquid-glass UI restyle + accessibility pass (skip link, `:focus-visible` rings, ARIA labelling, contrast)
-
-> **Note on product images:** the images referenced in seed data and views
-> (`/images/products/*.jpg`, `/images/hero-bg-stadium.jpg`) currently ship as
-> placeholder graphics. Replace them with real photography before a public
-> demo — see the Image Guidelines section below.
+| 23 | Mixed-OS look & missing focus affordances | Dark liquid-glass UI restyle + accessibility pass (skip link, `:focus-visible` rings, ARIA labelling, contrast) |
+| 24 | `EmailQueue.Enqueue` silently dropped emails when channel was full | Changed `TryWrite` → blocking `WriteAsync().GetAwaiter().GetResult()` so `FullMode.Wait` backpressure is honoured |
+| 25 | Security headers missing/deprecated | Removed `X-XSS-Protection`, added `Permissions-Policy`, tightened CSP, added `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'` |
+| 26 | No rate limiting on login/register | Added fixed-window rate limiting (10 req/min login, 120 req/min API) |
+| 27 | Data protection keys stored in %TEMP% (wiped on redeploy/restart) | Persist keys to `App_Data/DataProtection-Keys` on disk |
+| 28 | No health check endpoint | Added `/health` with EF Core db check |
+| 29 | No transient fault handling on DbContext | Added `EnableRetryOnFailure(5, 30s)` |
+| 30 | Product pagination loaded all products into memory | Rewrote `GetProductsAsync` to paginate at DB level (Skip/Take) with per-page caching |
+| 31 | Missing database indexes for hot query paths | Added `IX_Products_IsActive` and `IX_Orders_Status_OrderDate` (migration `AddProductionIndexes`) |
+| 32 | No correlation ID for distributed tracing | Added `CorrelationIdMiddleware` (generates/extracts `X-Request-ID`, scopes to logging) |
 
 ---
 
@@ -280,6 +273,27 @@ than 3–4 products.
 
 ---
 
+## 📄 UI Audit (Phase 1)
+
+A comprehensive read-only audit of the existing UI was completed and documented
+at `PHASE1_AUDIT.md`. It inventories all ~30 Razor views, 8 CSS files (~1600
+lines), 6 JS files (~850 lines), shared partials, external CDN dependencies,
+and the incomplete SASS pipeline (only 2 of 14 partials exist on disk). The
+audit serves as the baseline for any future UI redesign.
+
+---
+
+## 👤 Author
+
+**Angelo Puza**
+📍 Johannesburg, Gauteng, South Africa
+📧 support@smartgear.com
+🔗 [GitHub](https://github.com/Ang3loSP) | [Portfolio](https://angelo-puza.co.za)
+
+---
+
+## 📚 Programme Details
+
 **Programme:** Higher Certificate in Full Stack Web & Software Development — NQF Level 5
 **Institution:** Academic Institute of Excellence (AIE)
 **Lecturer:** Brendon Magwagwa
@@ -292,17 +306,9 @@ than 3–4 products.
 - MVC architecture with Repository & Service patterns
 - ASP.NET Core Identity & role-based security
 - Real-time features with SignalR
-- Software testing with xUnit & Moq
-- Cloud deployment on Microsoft Azure
-
----
-
-## 👤 Author
-
-**Angelo Puza**
-📍 Johannesburg, Gauteng, South Africa
-📧 support@smartgear.com
-🔗 [GitHub](https://github.com/Ang3loSP) | [Portfolio](https://angelo-puza-portfolio.vercel.app)
+- Software testing with xUnit
+- Cloud deployment on Microsoft Azure & Docker
+- CI/CD with GitHub Actions
 
 ---
 

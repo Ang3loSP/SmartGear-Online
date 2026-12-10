@@ -1,69 +1,81 @@
-﻿@model List<Order>
+﻿@model List<SmartGear_Online.Models.Order>
 
 @{
     ViewData["Title"] = "My Orders";
 }
 
-<div class="container my-5">
-    <h1 class="mb-4">My Orders</h1>
-
-    @if (Model != null && Model.Any())
-    {
-        <div class="card shadow-sm">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Order #</th>
-                            <th>Date</th>
-                            <th>Items</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var order in Model)
-                        {
-                            <tr>
-                                <td class="fw-bold">#@order.OrderId</td>
-                                <td>@order.OrderDate.ToString("MMM d, yyyy")</td>
-                                <td>@(order.OrderItems?.Count ?? 0) items</td>
-                                <td class="text-primary fw-bold">@("R" + order.TotalPrice.ToString("F2"))</td>
-                                <td>
-                                    @{
-                                        var statusClass = order.Status switch
-                                        {
-                                            OrderStatus.Pending => "bg-warning",
-                                            OrderStatus.Confirmed => "bg-info",
-                                            OrderStatus.InProduction => "bg-primary",
-                                            OrderStatus.Shipped => "bg-success",
-                                            OrderStatus.Delivered => "bg-secondary",
-                                            OrderStatus.Cancelled => "bg-danger",
-                                            _ => "bg-dark"
-                                        };
-                                    }
-                                    <span class="badge @statusClass">@order.Status.ToDisplayString()</span>
-                                </td>
-                                <td>
-                                    <a asp-controller="Order" asp-action="Track" asp-route-id="@order.OrderId" class="btn btn-outline-primary">
-                                        Track
-                                    </a>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-catalog-header sg-hairline-b">
+            <div>
+                <span class="sg-section-kicker sg-text-volt">Dispatch &amp; Production</span>
+                <h1 class="sg-display sg-page-title">My Orders</h1>
+                <p class="sg-page-subtitle">Track production milestones and courier dispatches across South Africa</p>
             </div>
+            <a asp-controller="Product" asp-action="Index" class="sg-btn-volt sg-btn-sm">Start Shopping</a>
         </div>
-    }
-    else
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="sg-order-list">
+                @foreach (var order in Model)
+                {
+                    <article class="sg-card sg-card-hover sg-order-card">
+                        <div class="sg-order-card-top sg-hairline-b">
+                            <div>
+                                <div class="sg-order-id-row">
+                                    <span class="sg-display sg-order-id sg-tabular">Order #@order.OrderId</span>
+                                    <span class="sg-badge @GetStatusBadgeClass(order.Status)">@order.Status.ToDisplayString()</span>
+                                </div>
+                                <p class="sg-order-date">Placed on @order.OrderDate.ToString("dd MMM yyyy")</p>
+                            </div>
+                            <div class="sg-order-total-wrap">
+                                <p class="sg-display sg-order-total sg-text-volt sg-tabular">@("R" + order.TotalPrice.ToString("F2"))</p>
+                                <p class="sg-order-count">@(order.OrderItems?.Count ?? 0) item@((order.OrderItems?.Count ?? 0) == 1 ? "" : "s")</p>
+                            </div>
+                        </div>
+
+                        <div class="sg-order-card-bottom">
+                            <div class="sg-order-items-inline">
+                                <span class="sg-text-muted">Items:</span>
+                                @foreach (var item in order.OrderItems ?? new List<SmartGear_Online.Models.OrderItem>())
+                                {
+                                    <span class="sg-badge sg-badge-dark">@(item.Product?.ProductName ?? "Product") ×@item.Quantity</span>
+                                }
+                            </div>
+                            <a asp-controller="Order" asp-action="Track" asp-route-id="@order.OrderId" class="sg-link-volt">
+                                Track Order →
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="sg-card sg-empty-card">
+                <div class="sg-empty-icon sg-hairline">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    </svg>
+                </div>
+                <h2 class="sg-display sg-empty-title">No Orders Yet</h2>
+                <p class="sg-empty-desc">You haven't placed any custom team gear orders yet.</p>
+                <a asp-controller="Product" asp-action="Index" class="sg-btn-volt">Start Shopping</a>
+            </div>
+        }
+    </div>
+</section>
+
+@functions {
+    private string GetStatusBadgeClass(SmartGear_Online.Models.OrderStatus status) => status switch
     {
-        <div class="text-center py-5">
-            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
-            <h3>No Orders Yet</h3>
-            <p class="text-muted">You haven't placed any orders yet.</p>
-            <a asp-controller="Product" asp-action="Index" class="btn btn-primary">Start Shopping</a>
-        </div>
-    }
-</div>
+        SmartGear_Online.Models.OrderStatus.Pending => "sg-badge-amber",
+        SmartGear_Online.Models.OrderStatus.Confirmed => "sg-badge-cobalt",
+        SmartGear_Online.Models.OrderStatus.InProduction => "sg-badge-volt",
+        SmartGear_Online.Models.OrderStatus.Shipped => "sg-badge-emerald",
+        SmartGear_Online.Models.OrderStatus.Delivered => "sg-badge-emerald",
+        SmartGear_Online.Models.OrderStatus.Cancelled => "sg-badge-rose",
+        _ => "sg-badge-dark"
+    };
+}

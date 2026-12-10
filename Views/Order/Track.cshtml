@@ -1,307 +1,249 @@
-﻿@*
-    Order Tracking Page (Order/Track.cshtml)
-    Purpose: Display order status with timeline and real-time updates
-    Question 4: Views - Order tracking with status timeline
-*@
-
-@using SmartGear_Online.Models
+﻿@using SmartGear_Online.Models
 @model Order
 
 @{
     ViewData["Title"] = "Track Order #" + Model.OrderId;
+    var isConfirmed = Model.Status != OrderStatus.Pending && Model.Status != OrderStatus.Cancelled;
+    var isInProduction = Model.Status == OrderStatus.InProduction || Model.Status == OrderStatus.Shipped || Model.Status == OrderStatus.Delivered;
+    var isShipped = Model.Status == OrderStatus.Shipped || Model.Status == OrderStatus.Delivered;
+    var isDelivered = Model.Status == OrderStatus.Delivered;
 }
 
-<link rel="stylesheet" href="~/css/track.css" />
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-catalog-header sg-hairline-b">
+            <div>
+                <span class="sg-section-kicker sg-text-volt">Live Fulfillment Telemetry</span>
+                <h1 class="sg-display sg-page-title">Track Order <span class="sg-tabular">#@Model.OrderId</span></h1>
+                <p class="sg-page-subtitle">Placed on @Model.OrderDate.ToString("MMMM d, yyyy 'at' h:mm tt")</p>
+            </div>
+            <a asp-action="History" asp-controller="Order" class="sg-btn-ghost sg-btn-sm">
+                ← All Orders
+            </a>
+        </div>
 
-<div class="container my-5">
-    <div class="text-center mb-5">
-        <h1>Track Your Order</h1>
-        <p class="text-muted">Order <span class="fw-bold">#@Model.OrderId</span></p>
-    </div>
+        <div class="sg-grid-12 sg-items-start">
+            <!-- Left: Timeline & Line Items -->
+            <div class="sg-col-span-8 sg-checkout-stack">
+                <!-- Timeline Card -->
+                <div class="sg-card sg-overflow-hidden">
+                    <div class="sg-panel-header sg-hairline-b">
+                        <h2 class="sg-display sg-panel-title">
+                            <i class="fas fa-route sg-text-cobalt"></i> Order Status Timeline
+                        </h2>
+                        <span class="sg-badge sg-badge-volt">@Model.Status.ToDisplayString()</span>
+                    </div>
 
-    <div class="row">
-        <!-- TRACKING TIMELINE (LEFT) -->
-        <div class="col-lg-8 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">
-                        <i class="fas fa-route me-2"></i> Order Status Timeline
-                    </h5>
-                </div>
-
-                <div class="card-body px-4 py-5">
-                    <div class="timeline">
-                        <!-- Step 1: Pending -->
-                        <div class="timeline-item">
-                            <div class="timeline-marker completed">
-                                <i class="fas fa-check"></i>
-                            </div>
-                            <div class="timeline-content">
-                                <h6 class="fw-bold">Order Received</h6>
-                                <p class="text-muted small mb-1">Your order has been received and is being processed</p>
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar me-1"></i>
-                                    @Model.OrderDate.ToString("MMMM d, yyyy 'at' h:mm tt")
-                                </small>
+                    <div class="sg-timeline-wrap">
+                        <!-- Step 1: Received -->
+                        <div class="sg-timeline-item complete">
+                            <div class="sg-timeline-marker complete"><i class="fas fa-check"></i></div>
+                            <div class="sg-timeline-body">
+                                <h3 class="sg-display sg-timeline-title">Order Received</h3>
+                                <p class="sg-timeline-desc">Your order has been received and logged into our Johannesburg production queue.</p>
+                                <p class="sg-timeline-date"><i class="fas fa-calendar"></i> @Model.OrderDate.ToString("MMMM d, yyyy 'at' h:mm tt")</p>
                             </div>
                         </div>
 
                         <!-- Step 2: Confirmed -->
-                        <div class="timeline-item">
-                            <div class="timeline-marker @(Model.Status != OrderStatus.Pending ? "completed" : "")">
-                                <i class="fas fa-check"></i>
-                            </div>
-                            <div class="timeline-content">
-                                <h6 class="fw-bold">Order Confirmed</h6>
-                                <p class="text-muted small mb-1">Your order has been confirmed and is being prepared</p>
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar me-1"></i>
-                                    @if (Model.Status != OrderStatus.Pending)
-                                    {
-                                        <span>@Model.OrderDate.AddDays(1).ToString("MMMM d, yyyy 'at' h:mm tt")</span>
-                                    }
-                                    else
-                                    {
-                                        <span>Pending</span>
-                                    }
-                                </small>
+                        <div class="sg-timeline-item @(isConfirmed ? "complete" : "")">
+                            <div class="sg-timeline-marker @(isConfirmed ? "complete" : "")"><i class="fas fa-check"></i></div>
+                            <div class="sg-timeline-body">
+                                <h3 class="sg-display sg-timeline-title">Order Confirmed</h3>
+                                <p class="sg-timeline-desc">Payment verified and artwork specs queued for press.</p>
+                                <p class="sg-timeline-date">
+                                    <i class="fas fa-calendar"></i>
+                                    @(isConfirmed ? Model.OrderDate.AddDays(1).ToString("MMMM d, yyyy 'at' h:mm tt") : "Pending confirmation")
+                                </p>
                             </div>
                         </div>
 
                         <!-- Step 3: In Production -->
-                        <div class="timeline-item">
-                            <div class="timeline-marker @(Model.Status == OrderStatus.InProduction || Model.Status == OrderStatus.Shipped || Model.Status == OrderStatus.Delivered ? "completed" : "")
-                                         @(Model.Status == OrderStatus.InProduction ? "current" : "")">
-                                <i class="fas fa-check"></i>
+                        <div class="sg-timeline-item @(isInProduction ? "complete" : "")">
+                            <div class="sg-timeline-marker @(isInProduction ? "complete" : "") @(Model.Status == OrderStatus.InProduction ? "current" : "")">
+                                <i class="fas fa-tools"></i>
                             </div>
-                            <div class="timeline-content">
-                                <h6 class="fw-bold">
-                                    <i class="fas fa-tools me-2"></i> In Production
+                            <div class="sg-timeline-body">
+                                <div class="sg-order-id-row">
+                                    <h3 class="sg-display sg-timeline-title">In Production</h3>
                                     @if (Model.Status == OrderStatus.InProduction)
                                     {
-                                        <span class="badge bg-warning text-dark ms-2">CURRENT</span>
+                                        <span class="sg-badge sg-badge-amber">Current Stage</span>
                                     }
-                                </h6>
-                                <p class="text-muted small mb-1">Your custom gear is being assembled</p>
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar me-1"></i>
-                                    Expected @Model.OrderDate.AddDays(3).ToString("MMMM d, yyyy")
-                                </small>
+                                </div>
+                                <p class="sg-timeline-desc">Your custom gear is being sublimated and stitched in our Pro Lab.</p>
+                                <p class="sg-timeline-date"><i class="fas fa-calendar"></i> Expected @Model.OrderDate.AddDays(3).ToString("MMMM d, yyyy")</p>
                             </div>
                         </div>
 
                         <!-- Step 4: Shipped -->
-                        <div class="timeline-item">
-                            <div class="timeline-marker @(Model.Status == OrderStatus.Shipped || Model.Status == OrderStatus.Delivered ? "completed" : "")">
-                                <i class="fas fa-check"></i>
-                            </div>
-                            <div class="timeline-content">
-                                <h6 class="fw-bold">Order Shipped</h6>
-                                <p class="text-muted small mb-1">Your order is on its way to you!</p>
-                                @if (Model.Status == OrderStatus.Shipped || Model.Status == OrderStatus.Delivered)
+                        <div class="sg-timeline-item @(isShipped ? "complete" : "")">
+                            <div class="sg-timeline-marker @(isShipped ? "complete" : "")"><i class="fas fa-truck"></i></div>
+                            <div class="sg-timeline-body">
+                                <h3 class="sg-display sg-timeline-title">Order Shipped</h3>
+                                <p class="sg-timeline-desc">Dispatched via courier from Johannesburg.</p>
+                                @if (isShipped)
                                 {
-                                    <p class="small mb-2">
-                                        <strong>Tracking Number:</strong>
-                                        <span class="font-monospace">@(Model.TrackingNumber ?? "FDX123456789")</span>
+                                    <p class="sg-timeline-tracking">
+                                        <strong>Tracking Number:</strong> <span class="sg-tabular sg-text-volt">@(Model.TrackingNumber ?? "FDX123456789")</span> • Carrier: FedEx
                                     </p>
-                                    <p class="small mb-2"><strong>Carrier:</strong> FedEx</p>
                                 }
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar me-1"></i>
-                                    Expected @Model.OrderDate.AddDays(5).ToString("MMMM d, yyyy")
-                                </small>
+                                <p class="sg-timeline-date"><i class="fas fa-calendar"></i> Expected @Model.OrderDate.AddDays(5).ToString("MMMM d, yyyy")</p>
                             </div>
                         </div>
 
                         <!-- Step 5: Delivered -->
-                        <div class="timeline-item">
-                            <div class="timeline-marker @(Model.Status == OrderStatus.Delivered ? "completed" : "")">
-                                <i class="fas fa-check"></i>
-                            </div>
-                            <div class="timeline-content">
-                                <h6 class="fw-bold">Delivered</h6>
-                                <p class="text-muted small mb-1">Your order has been successfully delivered</p>
-                                @if (Model.Status == OrderStatus.Delivered)
+                        <div class="sg-timeline-item sg-timeline-last @(isDelivered ? "complete" : "")">
+                            <div class="sg-timeline-marker @(isDelivered ? "complete" : "")"><i class="fas fa-flag-checkered"></i></div>
+                            <div class="sg-timeline-body">
+                                <h3 class="sg-display sg-timeline-title">Delivered</h3>
+                                <p class="sg-timeline-desc">Successfully delivered to your shipping destination.</p>
+                                @if (isDelivered)
                                 {
-                                    <small class="text-success">
-                                        <i class="fas fa-check-circle me-1"></i>
-                                        Delivered on @Model.OrderDate.AddDays(8).ToString("MMMM d, yyyy 'at' h:mm tt")
-                                    </small>
+                                    <p class="sg-timeline-date sg-text-emerald"><i class="fas fa-check-circle"></i> Delivered on @Model.OrderDate.AddDays(8).ToString("MMMM d, yyyy 'at' h:mm tt")</p>
                                 }
                                 else
                                 {
-                                    <small class="text-muted">
-                                        <i class="fas fa-calendar me-1"></i>
-                                        Expected @Model.OrderDate.AddDays(8).ToString("MMMM d, yyyy")
-                                    </small>
+                                    <p class="sg-timeline-date"><i class="fas fa-calendar"></i> Expected @Model.OrderDate.AddDays(8).ToString("MMMM d, yyyy")</p>
                                 }
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- ORDER DETAILS CARD -->
-            <div class="card shadow-sm mt-4">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-box me-2"></i> Order Details</h5>
-                </div>
+                <!-- Order Items Card -->
+                <div class="sg-card sg-overflow-hidden">
+                    <div class="sg-panel-header sg-hairline-b">
+                        <h2 class="sg-display sg-panel-title">
+                            <i class="fas fa-box sg-text-cobalt"></i> Order Items
+                        </h2>
+                    </div>
 
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Product</th>
-                                <th>Qty</th>
-                                <th>Price</th>
-                                <th>Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model.OrderItems != null && Model.OrderItems.Any())
-                            {
-                                @foreach (var item in Model.OrderItems)
-                                {
-                                    <tr>
-                                        <td>
-                                            <strong>@(item.Product?.ProductName ?? "Product")</strong>
-                                        </td>
-                                        <td>@item.Quantity</td>
-                                        <td>@("R" + item.UnitPrice.ToString("F2"))</td>
-                                        <td>@("R" + (item.Quantity * item.UnitPrice).ToString("F2"))</td>
-                                    </tr>
-                                }
-                            }
-                            else
-                            {
+                    <div class="sg-table-wrap">
+                        <table class="sg-table">
+                            <thead>
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted">No items found</td>
+                                    <th>Product</th>
+                                    <th class="sg-text-center sg-col-w-action">Qty</th>
+                                    <th class="sg-text-right sg-col-w-price">Price</th>
+                                    <th class="sg-text-right sg-col-w-price">Total</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                @if (Model.OrderItems != null && Model.OrderItems.Any())
+                                {
+                                    @foreach (var item in Model.OrderItems)
+                                    {
+                                        <tr>
+                                            <td class="sg-font-semibold sg-text-primary">@(item.Product?.ProductName ?? "Product")</td>
+                                            <td class="sg-text-center sg-tabular">@item.Quantity</td>
+                                            <td class="sg-text-right sg-tabular">@("R" + item.UnitPrice.ToString("F2"))</td>
+                                            <td class="sg-text-right sg-tabular sg-font-bold">@("R" + (item.Quantity * item.UnitPrice).ToString("F2"))</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4" class="sg-text-center sg-text-muted">No items found</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
 
-                <div class="card-body bg-light">
-                    <div class="row">
-                        <div class="col-md-8"></div>
-                        <div class="col-md-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Subtotal:</span>
-                                <span>@("R" + (Model.OrderItems?.Sum(x => x.Quantity * x.UnitPrice) ?? 0).ToString("F2"))</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
-                                <span>Tax (8%):</span>
-                                <span>@("R" + ((Model.OrderItems?.Sum(x => x.Quantity * x.UnitPrice) ?? 0) * 0.08m).ToString("F2"))</span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <strong>Total:</strong>
-                                <h5 class="text-primary fw-bold mb-0">@("R" + Model.TotalPrice.ToString("F2"))</h5>
-                            </div>
+                    <div class="sg-track-totals sg-hairline-t">
+                        <div class="sg-price-row">
+                            <span>Subtotal</span>
+                            <span class="sg-tabular sg-text-primary">@("R" + (Model.OrderItems?.Sum(x => x.Quantity * x.UnitPrice) ?? 0).ToString("F2"))</span>
+                        </div>
+                        <div class="sg-price-row">
+                            <span>Tax (8%)</span>
+                            <span class="sg-tabular sg-text-primary">@("R" + ((Model.OrderItems?.Sum(x => x.Quantity * x.UnitPrice) ?? 0) * 0.08m).ToString("F2"))</span>
+                        </div>
+                        <div class="sg-price-total sg-hairline-t">
+                            <span>Total Paid</span>
+                            <span class="sg-tabular sg-text-volt">@("R" + Model.TotalPrice.ToString("F2"))</span>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- ORDER SUMMARY SIDEBAR (RIGHT) -->
-        <div class="col-lg-4">
-            <div class="card shadow-sm mb-4 sticky-top summary-card">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Current Status</h5>
-                </div>
+            <!-- Right: Status & Address Sidebar -->
+            <div class="sg-col-span-4 sg-checkout-stack">
+                <div class="sg-card sg-summary-card">
+                    <h2 class="sg-display sg-panel-title sg-mb-4">
+                        <i class="fas fa-info-circle sg-text-cobalt"></i> Current Status
+                    </h2>
 
-                <div class="card-body text-center py-5">
-                    <div class="mb-4">
+                    <div class="sg-status-hero">
                         @switch (Model.Status)
                         {
                             case OrderStatus.Pending:
-                                <i class="fas fa-hourglass fa-4x text-warning"></i>
-                                <h5 class="mt-3 mb-2">Order Pending</h5>
-                                <p class="text-muted small">Being processed</p>
+                                <div class="sg-status-badge-lg sg-text-amber"><i class="fas fa-hourglass-half"></i></div>
+                                <h3 class="sg-display sg-status-hero-title">Order Pending</h3>
+                                <p class="sg-status-hero-sub">Queued for verification</p>
                                 break;
                             case OrderStatus.Confirmed:
-                                <i class="fas fa-check-circle fa-4x text-info"></i>
-                                <h5 class="mt-3 mb-2">Order Confirmed</h5>
-                                <p class="text-muted small">Ready for production</p>
+                                <div class="sg-status-badge-lg sg-text-cobalt"><i class="fas fa-check-circle"></i></div>
+                                <h3 class="sg-display sg-status-hero-title">Order Confirmed</h3>
+                                <p class="sg-status-hero-sub">Ready for production</p>
                                 break;
                             case OrderStatus.InProduction:
-                                <i class="fas fa-cog fa-4x text-primary"></i>
-                                <h5 class="mt-3 mb-2">In Production</h5>
-                                <p class="text-muted small">Being customized</p>
+                                <div class="sg-status-badge-lg sg-text-volt"><i class="fas fa-cog"></i></div>
+                                <h3 class="sg-display sg-status-hero-title">In Production</h3>
+                                <p class="sg-status-hero-sub">Being customized in Pro Lab</p>
                                 break;
                             case OrderStatus.Shipped:
-                                <i class="fas fa-truck fa-4x text-info"></i>
-                                <h5 class="mt-3 mb-2">Shipped</h5>
-                                <p class="text-muted small">On the way to you</p>
+                                <div class="sg-status-badge-lg sg-text-cobalt"><i class="fas fa-truck"></i></div>
+                                <h3 class="sg-display sg-status-hero-title">Shipped</h3>
+                                <p class="sg-status-hero-sub">On the way to your address</p>
                                 break;
                             case OrderStatus.Delivered:
-                                <i class="fas fa-check-circle fa-4x text-success"></i>
-                                <h5 class="mt-3 mb-2">Delivered</h5>
-                                <p class="text-muted small">Successfully received</p>
+                                <div class="sg-status-badge-lg sg-text-emerald"><i class="fas fa-check-circle"></i></div>
+                                <h3 class="sg-display sg-status-hero-title">Delivered</h3>
+                                <p class="sg-status-hero-sub">Successfully received</p>
                                 break;
                             case OrderStatus.Cancelled:
-                                <i class="fas fa-ban fa-4x text-danger"></i>
-                                <h5 class="mt-3 mb-2">Cancelled</h5>
-                                <p class="text-muted small">This order was cancelled</p>
+                                <div class="sg-status-badge-lg sg-text-rose"><i class="fas fa-ban"></i></div>
+                                <h3 class="sg-display sg-status-hero-title">Cancelled</h3>
+                                <p class="sg-status-hero-sub">This order was cancelled</p>
                                 break;
                         }
                     </div>
 
-                    <div class="bg-light p-3 rounded">
-                        <p class="small text-muted mb-2">
-                            <strong>Order Number:</strong><br>
-                            <span class="font-monospace">@Model.OrderId</span>
-                        </p>
-                        <p class="small text-muted mb-2">
-                            <strong>Order Date:</strong><br>
-                            <span>@Model.OrderDate.ToString("MMMM d, yyyy")</span>
-                        </p>
-                        <p class="small text-muted">
-                            <strong>Estimated Delivery:</strong><br>
-                            <span>@Model.OrderDate.AddDays(8).ToString("MMMM d, yyyy")</span>
-                        </p>
+                    <div class="sg-summary-box sg-hairline">
+                        <div class="sg-price-row"><span>Order Number</span><strong class="sg-tabular sg-text-primary">#@Model.OrderId</strong></div>
+                        <div class="sg-price-row"><span>Order Date</span><strong class="sg-text-primary">@Model.OrderDate.ToString("MMM d, yyyy")</strong></div>
+                        <div class="sg-price-row"><span>Est. Delivery</span><strong class="sg-text-primary">@Model.OrderDate.AddDays(8).ToString("MMM d, yyyy")</strong></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-secondary text-white">
-                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i> Shipping Address</h5>
-                </div>
-                <div class="card-body">
-                    <p class="small mb-0">
-                        <strong>@(Model.Customer?.FullName ?? "Customer")</strong><br>
-                        @Model.ShippingAddress<br>
-                        <br>
-                        <strong>Phone:</strong> @(Model.Customer?.PhoneNumber ?? "N/A")<br>
+                <div class="sg-card sg-summary-card">
+                    <h2 class="sg-display sg-panel-title sg-mb-3">
+                        <i class="fas fa-map-marker-alt sg-text-cobalt"></i> Shipping Address
+                    </h2>
+                    <p class="sg-address-text">
+                        <strong>@(Model.Customer?.FullName ?? "Customer")</strong><br />
+                        @Model.ShippingAddress<br /><br />
+                        <strong>Phone:</strong> @(Model.Customer?.PhoneNumber ?? "N/A")<br />
                         <strong>Email:</strong> @(Model.Customer?.Email ?? "N/A")
                     </p>
                 </div>
-            </div>
 
-            <div class="card shadow-sm">
-                <div class="card-header bg-secondary text-white">
-                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i> Actions</h5>
+                <div class="sg-card sg-summary-card">
+                    <h2 class="sg-display sg-panel-title sg-mb-3">Actions</h2>
+                    <div class="sg-summary-actions">
+                        <button type="button" id="printOrderBtn" class="sg-btn-ghost sg-w-full">
+                            <i class="fas fa-print"></i> Print Order Summary
+                        </button>
+                        <a asp-action="History" asp-controller="Order" class="sg-btn-ghost sg-btn-sm sg-w-full">
+                            View All Orders
+                        </a>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <button class="btn btn-outline-primary w-100 mb-2" onclick="window.print()">
-                        <i class="fas fa-print me-2"></i> Print Order
-                    </button>
-                    <a asp-action="History" asp-controller="Order" class="btn btn-outline-secondary w-100">
-                        <i class="fas fa-history me-2"></i> View All Orders
-                    </a>
-                </div>
-            </div>
-
-            <div class="alert alert-info mt-4" role="alert">
-                <i class="fas fa-question-circle me-2"></i>
-                <strong>Need Help?</strong><br>
-                <small>Contact support for assistance.</small>
             </div>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
     <script src="~/js/track.js"></script>

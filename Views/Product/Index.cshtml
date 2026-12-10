@@ -1,325 +1,173 @@
-﻿@*
-    Product Catalog (Product/Index.cshtml)
-    Purpose: Display products with search, filtering, and pagination
-    Question 4: Views - Responsive product grid with sidebar filter
-*@
-
-@using SmartGear_Online.Models
-@using System
+﻿@using SmartGear_Online.Models
 @model List<Product>
 
 @{
     ViewData["Title"] = "Products - SmartGear Online";
-
-    // Server-side pagination state (set by ProductController.Index). Search
-    // and category results render this same view without these keys, so the
-    // pager simply isn't shown for those.
     var currentPage = (int?)ViewData["Page"] ?? 1;
     var pageSize = (int?)ViewData["PageSize"] ?? 12;
     var totalPages = (int?)ViewData["TotalPages"] ?? 1;
+    var activeCategory = ViewData["ActiveCategory"]?.ToString() ?? string.Empty;
 
     var pages = new List<int>();
     for (int i = 1; i <= totalPages; i++)
     {
         if (i == 1 || i == totalPages || Math.Abs(i - currentPage) <= 2)
+        {
             pages.Add(i);
+        }
     }
 }
 
-<div class="container-fluid my-5">
-    <div class="row">
-        <!-- LEFT SIDEBAR: Category Filter -->
-        <div class="col-md-3 mb-4">
-            <button class="btn btn-primary w-100 d-md-none mb-3" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#filterCollapse"
-                    aria-expanded="false" aria-controls="filterCollapse">
-                <i class="fas fa-filter me-2"></i> Filters
-            </button>
-            <div class="collapse d-md-block" id="filterCollapse">
-            <div class="card shadow-sm filter-sidebar">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">
-                        <i class="fas fa-filter me-2"></i> Filters
-                    </h5>
-                </div>
-
-                <div class="card-body">
-                    <!-- Search Box -->
-                    <div class="mb-4">
-                        <label class="form-label fw-bold" for="productSearch">Search Products</label>
-                        <form asp-action="Search" asp-controller="Product" method="get" class="input-group">
-                            <input type="text" name="query" id="productSearch" class="form-control" placeholder="Search products..." required>
-                            <button class="btn btn-primary" type="submit" aria-label="Search">
-                                <i class="fas fa-search" aria-hidden="true"></i>
-                            </button>
-                        </form>
-                    </div>
-
-                    <!-- Category Filter -->
-                    <div class="mb-4">
-                        <h6 class="fw-bold mb-3">Categories</h6>
-                        <div class="list-group">
-                            <a href="@Url.Action("Index", "Product")" class="list-group-item list-group-item-action">
-                                <i class="fas fa-cube me-2"></i> All Products
-                            </a>
-                            <a href="@Url.Action("GetByCategory", "Product", new { categoryName = "jerseys" })" class="list-group-item list-group-item-action">
-                                <i class="fas fa-shirt me-2"></i> Jerseys
-                                <span class="badge bg-primary float-end">12</span>
-                            </a>
-                            <a href="@Url.Action("GetByCategory", "Product", new { categoryName = "shoes" })" class="list-group-item list-group-item-action">
-                                <i class="fas fa-shoe-prints me-2"></i> Shoes
-                                <span class="badge bg-primary float-end">8</span>
-                            </a>
-                            <a href="@Url.Action("GetByCategory", "Product", new { categoryName = "gear" })" class="list-group-item list-group-item-action">
-                                <i class="fas fa-backpack me-2"></i> Gear
-                                <span class="badge bg-primary float-end">15</span>
-                            </a>
-                            <a href="@Url.Action("GetByCategory", "Product", new { categoryName = "hats" })" class="list-group-item list-group-item-action">
-                                <i class="fas fa-hat-cowboy me-2"></i> Hats
-                                <span class="badge bg-primary float-end">5</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Price Filter -->
-                    <div class="mb-4">
-                        <h6 class="fw-bold mb-3">Price Range</h6>
-                        <div class="d-flex gap-2 mb-2">
-                            <input type="number" class="form-control form-control-sm" id="priceMin" placeholder="Min" value="0">
-                            <input type="number" class="form-control form-control-sm" id="priceMax" placeholder="Max" value="500">
-                        </div>
-                        <button class="btn btn-outline-primary w-100" onclick="filterByPrice()">Apply Price Filter</button>
-                    </div>
-
-                    <!-- Stock Filter -->
-                    <div class="mb-4">
-                        <h6 class="fw-bold mb-3">Stock Status</h6>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="inStockOnly" checked onchange="applyFilters()">
-                            <label class="form-check-label" for="inStockOnly">In Stock Only</label>
-                        </div>
-                    </div>
-
-                    <!-- Clear Filters -->
-                    <button class="btn btn-secondary w-100" onclick="clearFilters()">
-                        <i class="fas fa-redo me-2"></i> Clear All Filters
-                    </button>
-                </div>
+<section class="sg-section">
+    <div class="sg-container">
+        <!-- Catalog Header -->
+        <div class="sg-catalog-header sg-hairline-b">
+            <div>
+                <h1 class="sg-display sg-page-title">Product Catalog</h1>
+                <p id="catalogCountLabel" class="sg-page-subtitle">Showing @Model.Count product@(Model.Count == 1 ? "" : "s")</p>
             </div>
+            <div class="sg-sort-wrap">
+                <label for="sortSelect" class="sg-sort-label">Sort by:</label>
+                <select id="sortSelect" class="sg-select sg-select-sm">
+                    <option value="featured">Featured</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                </select>
             </div>
         </div>
 
-        <!-- RIGHT SIDE: Products Display -->
-        <div class="col-md-9">
-            <!-- Header Section -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h2>Product Catalog</h2>
-                    <p class="text-muted">
-                        @if (Model != null && Model.Count > 0)
-                        {
-                            <span>Showing @Model.Count products</span>
-                        }
-                        else
-                        {
-                            <span>No products available</span>
-                        }
-                    </p>
+        <!-- 2-Column Catalog Layout -->
+        <div class="sg-grid-12 sg-items-start">
+            <!-- Left Sticky Filter Rail -->
+            <aside class="sg-col-span-3 sg-card sg-filter-rail">
+                <!-- Search -->
+                <div class="sg-filter-group">
+                    <h2 class="sg-display sg-filter-heading">Search Gear</h2>
+                    <div class="sg-search-wrap">
+                        <svg class="sg-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text"
+                               id="catalogSearch"
+                               class="sg-input sg-input-search"
+                               placeholder="Search jerseys, boots..."
+                               aria-label="Search products" />
+                    </div>
                 </div>
 
-                <!-- Sort Dropdown -->
-                <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="sortDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-sort me-2"></i> Sort By
-                    </button>
-                    <ul class="dropdown-menu" aria-labelledby="sortDropdown">
-                        <li><a class="dropdown-item" href="#" onclick="sortBy('name')">Name (A-Z)</a></li>
-                        <li><a class="dropdown-item" href="#" onclick="sortBy('price-asc')">Price (Low to High)</a></li>
-                        <li><a class="dropdown-item" href="#" onclick="sortBy('price-desc')">Price (High to Low)</a></li>
-                    </ul>
+                <!-- Categories -->
+                <div class="sg-filter-group">
+                    <h3 class="sg-display sg-filter-heading">Categories</h3>
+                    <div class="sg-cat-list">
+                        <button type="button" data-cat="All" class="cat-pill sg-cat-pill @(string.IsNullOrEmpty(activeCategory) ? "active" : "")">
+                            <span>All Products</span>
+                            <span class="sg-cat-count sg-tabular">@Model.Count</span>
+                        </button>
+                        <button type="button" data-cat="Jerseys" class="cat-pill sg-cat-pill @(activeCategory == "Jerseys" ? "active" : "")">
+                            <span>Jerseys</span>
+                            <span class="sg-cat-count sg-tabular">@Model.Count(p => p.Category == "Jerseys")</span>
+                        </button>
+                        <button type="button" data-cat="Shoes" class="cat-pill sg-cat-pill @(activeCategory == "Shoes" ? "active" : "")">
+                            <span>Shoes</span>
+                            <span class="sg-cat-count sg-tabular">@Model.Count(p => p.Category == "Shoes")</span>
+                        </button>
+                        <button type="button" data-cat="Gear" class="cat-pill sg-cat-pill @(activeCategory == "Gear" ? "active" : "")">
+                            <span>Training Gear</span>
+                            <span class="sg-cat-count sg-tabular">@Model.Count(p => p.Category == "Gear")</span>
+                        </button>
+                        <button type="button" data-cat="Hats" class="cat-pill sg-cat-pill @(activeCategory == "Hats" ? "active" : "")">
+                            <span>Hats &amp; Caps</span>
+                            <span class="sg-cat-count sg-tabular">@Model.Count(p => p.Category == "Hats")</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Products Grid -->
-            @if (Model != null && Model.Count > 0)
-            {
-                <div class="row" id="productsGrid">
+                <!-- Price Range -->
+                <div class="sg-filter-group">
+                    <div class="sg-filter-row">
+                        <h3 class="sg-display sg-filter-heading">Max Price (ZAR)</h3>
+                        <span id="priceRangeVal" class="sg-price-val sg-tabular">R2,500</span>
+                    </div>
+                    <input type="range"
+                           id="catalogPriceRange"
+                           class="sg-range"
+                           min="300"
+                           max="2500"
+                           step="100"
+                           value="2500"
+                           aria-label="Maximum price in ZAR" />
+                    <div class="sg-range-labels sg-tabular">
+                        <span>R300</span>
+                        <span>R2,500</span>
+                    </div>
+                </div>
+
+                <!-- Stock Filter -->
+                <div class="sg-filter-group sg-hairline-t sg-pt-4">
+                    <label class="sg-checkbox-row" for="catalogStockOnly">
+                        <span>In Stock Only</span>
+                        <input id="catalogStockOnly" type="checkbox" class="sg-checkbox" />
+                    </label>
+                </div>
+
+                <button type="button" id="resetCatalogFiltersBtn" class="sg-btn-ghost sg-btn-sm sg-w-full">
+                    Reset All Filters
+                </button>
+            </aside>
+
+            <!-- Right Product Grid + DB Pagination -->
+            <div class="sg-col-span-9">
+                <div id="catalogProductsGrid" class="sg-grid sg-cols-3 sg-lg-cols-2 sg-sm-cols-1">
                     @foreach (var product in Model)
                     {
-                        <!-- Product Card -->
-                        <div class="col-md-6 col-lg-4 mb-4 product-item" data-price="@product.Price" data-category="@product.Category" data-stock="@product.QuantityInStock">
-                            <div class="card shadow-sm product-card h-100">
-                                <!-- Product Image -->
-                                <div class="position-relative overflow-hidden" style="height: 250px;">
-                                    <img src="@product.ImageUrl" class="card-img-top h-100" alt="@product.ProductName" style="object-fit: cover;">
-
-                                    @if (product.QuantityInStock == 0)
-                                    {
-                                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(0,0,0,0.7);">
-                                            <span class="text-white fw-bold">OUT OF STOCK</span>
-                                        </div>
-                                    }
-                                    else if (product.QuantityInStock < 5)
-                                    {
-                                        <span class="badge bg-danger position-absolute top-0 end-0 m-3">
-                                            <i class="fas fa-exclamation-triangle me-1"></i> Low Stock
-                                        </span>
-                                    }
-                                </div>
-
-                                <!-- Card Body -->
-                                <div class="card-body d-flex flex-column">
-                                    <span class="badge bg-secondary mb-2 align-self-start">@product.Category</span>
-                                    <h5 class="card-title">@product.ProductName</h5>
-                                    <p class="card-text text-muted flex-grow-1" style="font-size: 0.9rem;">
-                                        @(product.Description?.Length > 60 ? product.Description.Substring(0, 60) + "..." : product.Description)
-                                    </p>
-
-                                    <div class="mb-3 pb-3 border-bottom">
-                                        <h6 class="text-primary fw-bold mb-2">@("R" + product.Price.ToString("F2"))</h6>
-                                        @if (product.QuantityInStock > 0)
-                                        {
-                                            <small class="text-success">
-                                                <i class="fas fa-check-circle me-1"></i> In Stock (@product.QuantityInStock available)
-                                            </small>
-                                        }
-                                        else
-                                        {
-                                            <small class="text-danger">
-                                                <i class="fas fa-times-circle me-1"></i> Out of Stock
-                                            </small>
-                                        }
-                                    </div>
-
-                                    <div class="btn-group w-100" role="group">
-                                        <a asp-action="Details" asp-controller="Product" asp-route-id="@product.ProductId" class="btn btn-outline-primary">
-                                            <i class="fas fa-eye me-1"></i> Details
-                                        </a>
-                                        @if (product.QuantityInStock > 0)
-                                        {
-                                            <a asp-action="Create" asp-controller="Customization" asp-route-productId="@product.ProductId" class="btn btn-primary">
-                                                <i class="fas fa-palette me-1"></i> Customize
-                                            </a>
-                                        }
-                                        else
-                                        {
-                                            <button class="btn btn-secondary" disabled>Unavailable</button>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <partial name="_ProductCard" model="product" />
                     }
                 </div>
 
-                <!-- Pagination -->
-                @if (ViewData["TotalPages"] != null && totalPages > 1)
+                @if (totalPages > 1)
                 {
-                    <nav aria-label="Page navigation" class="mt-5">
-                        <ul class="pagination justify-content-center">
-                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
-                                <a class="page-link" href="@Url.Action("Index", "Product", new { page = currentPage - 1, pageSize })">Previous</a>
-                            </li>
+                    <nav aria-label="Product catalog pagination" class="sg-pagination">
+                        @if (currentPage > 1)
+                        {
+                            <a href="@Url.Action("Index", "Product", new { page = currentPage - 1, pageSize })" class="sg-btn-ghost sg-btn-sm">
+                                ← Previous
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="sg-btn-ghost sg-btn-sm sg-disabled">← Previous</span>
+                        }
 
-                            @for (var p = 0; p < pages.Count; p++)
+                        @for (var p = 0; p < pages.Count; p++)
+                        {
+                            if (p > 0 && pages[p] - pages[p - 1] > 1)
                             {
-                                if (p > 0 && pages[p] - pages[p - 1] > 1)
-                                {
-                                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
-                                }
-                                <li class="page-item @(pages[p] == currentPage ? "active" : "")">
-                                    <a class="page-link" href="@Url.Action("Index", "Product", new { page = pages[p], pageSize })">@pages[p]</a>
-                                </li>
+                                <span class="sg-pagination-ellipsis">…</span>
                             }
+                            <a href="@Url.Action("Index", "Product", new { page = pages[p], pageSize })"
+                               class="@(pages[p] == currentPage ? "sg-btn-volt" : "sg-btn-ghost") sg-btn-sm sg-tabular">
+                                @pages[p]
+                            </a>
+                        }
 
-                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
-                                <a class="page-link" href="@Url.Action("Index", "Product", new { page = currentPage + 1, pageSize })">Next</a>
-                            </li>
-                        </ul>
+                        @if (currentPage < totalPages)
+                        {
+                            <a href="@Url.Action("Index", "Product", new { page = currentPage + 1, pageSize })" class="sg-btn-ghost sg-btn-sm">
+                                Next →
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="sg-btn-ghost sg-btn-sm sg-disabled">Next →</span>
+                        }
                     </nav>
                 }
-            }
-            else
-            {
-                <div class="alert alert-info text-center py-5">
-                    <i class="fas fa-info-circle fa-3x mb-3"></i>
-                    <h4>No Products Found</h4>
-                    <p class="mb-3">Sorry, we couldn't find any products matching your criteria.</p>
-                    <a asp-action="Index" asp-controller="Product" class="btn btn-primary">View All Products</a>
-                </div>
-            }
+            </div>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
-    <script>
-        // Snapshot of the server-rendered order so "Clear All Filters" can
-        // undo any client-side sorting.
-        var originalProductOrder = [];
-
-        function applyFilters() {
-            const minPrice = parseFloat(document.getElementById('priceMin').value) || 0;
-            const maxPrice = parseFloat(document.getElementById('priceMax').value) || Infinity;
-            const inStockOnly = document.getElementById('inStockOnly').checked;
-
-            document.querySelectorAll('.product-item').forEach(item => {
-                const price = parseFloat(item.dataset.price);
-                const stock = parseInt(item.dataset.stock, 10) || 0;
-                const withinPrice = price >= minPrice && price <= maxPrice;
-                const hasStock = !inStockOnly || stock > 0;
-                item.style.display = (withinPrice && hasStock) ? 'block' : 'none';
-            });
-        }
-
-        function filterByPrice() {
-            applyFilters();
-        }
-
-        function clearFilters() {
-            document.getElementById('priceMin').value = '0';
-            document.getElementById('priceMax').value = '500';
-            document.getElementById('inStockOnly').checked = true;
-            const searchInput = document.getElementById('productSearch');
-            if (searchInput) searchInput.value = '';
-            applyFilters();
-
-            // Restore the original server order — client-side sorting is a
-            // transient view state and shouldn't survive a "clear".
-            const grid = document.getElementById('productsGrid');
-            if (grid && originalProductOrder.length > 0) {
-                grid.innerHTML = '';
-                originalProductOrder.forEach(item => grid.appendChild(item));
-            }
-        }
-
-        function sortBy(criterion) {
-            const grid = document.getElementById('productsGrid');
-            const items = Array.from(grid.querySelectorAll('.product-item'));
-            items.sort((a, b) => {
-                switch(criterion) {
-                    case 'name': return a.querySelector('.card-title').textContent.localeCompare(b.querySelector('.card-title').textContent);
-                    case 'price-asc': return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
-                    case 'price-desc': return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
-                    default: return 0;
-                }
-            });
-            grid.innerHTML = '';
-            items.forEach(item => grid.appendChild(item));
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const grid = document.getElementById('productsGrid');
-            if (grid) originalProductOrder = Array.from(grid.querySelectorAll('.product-item'));
-
-            document.querySelectorAll('.product-card').forEach(card => {
-                card.addEventListener('mouseenter', function() { this.classList.add('shadow-lg'); });
-                card.addEventListener('mouseleave', function() { this.classList.remove('shadow-lg'); });
-            });
-        });
-    </script>
-}
-
-@section Styles {
-    <link rel="stylesheet" href="~/css/product.css" />
+    <script src="~/js/catalog.js"></script>
 }

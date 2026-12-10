@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using SmartGear_Online.Models;
 using SmartGear_Online.Models.ViewModels;
@@ -52,6 +53,7 @@ namespace SmartGear_Online.Controllers
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]  // QUESTION 10: CSRF PROTECTION
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
@@ -127,6 +129,7 @@ namespace SmartGear_Online.Controllers
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]  // QUESTION 10: CSRF PROTECTION
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
             if (ModelState.IsValid)

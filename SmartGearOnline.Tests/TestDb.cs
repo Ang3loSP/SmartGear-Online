@@ -47,6 +47,7 @@ public static class TestDb
                     new() { Code = "OUTDATED", Type = "Percentage", Value = 50, IsActive = true, ExpiryDate = DateTime.UtcNow.AddDays(-1) }
                 }
             }),
+            new SimulatedPaymentGateway(NullLogger<SimulatedPaymentGateway>.Instance),
             context);
 
     /// <summary>Seeds a product with an explicit high ID to avoid colliding

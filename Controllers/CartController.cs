@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmartGear_Online.Models;
@@ -10,6 +11,7 @@ using System.Threading.Tasks;
 
 namespace SmartGear_Online.Controllers
 {
+    [EnableRateLimiting("api")]
     public class CartController : Controller
     {
         private readonly IProductRepository _productRepository;

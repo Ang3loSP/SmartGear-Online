@@ -1,266 +1,242 @@
-﻿@* 
-    Homepage (Home/Index.cshtml)
-    Purpose: Display homepage with hero section, featured products, and benefits
-    Question 4: Views - Razor templates with Bootstrap
-*@
-
-@model dynamic
-
+﻿@using SmartGear_Online.Models
 @{
     ViewData["Title"] = "Home - SmartGear Online";
+    var featuredProducts = ViewBag.FeaturedProducts as IEnumerable<Product> ?? Enumerable.Empty<Product>();
 }
 
-<!-- Hero Section with Call-to-Action -->
-<div class="hero-section" style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('/images/hero-bg-stadium.jpg'); background-size: cover; background-position: center; color: white; padding: 120px 0; text-align: center; margin-bottom: 50px;">
-    <div class="container">
-        <div class="hero-panel">
-            <h1 class="display-3 fw-bold mb-3">Welcome to SmartGear Online</h1>
-            <p class="lead mb-4">Customize Your Team Gear - Fast, Easy & Professional</p>
+<!-- Asymmetric Split Hero -->
+<section class="sg-hero sg-hairline-b sg-studio-grid-bg">
+    <div class="sg-hero-glow"></div>
+    <div class="sg-container sg-hero-inner">
+        <div class="sg-grid-12 sg-items-center">
+            <!-- Left Hero Copy -->
+            <div class="sg-col-span-7 sg-hero-copy">
+                <div class="sg-eyebrow-pill">
+                    <span class="sg-dot-volt"></span>
+                    <span>2026 PRO TEAM KIT ENGINE • JOHANNESBURG</span>
+                </div>
 
-            <!-- Call-to-Action Button -->
-            <a asp-action="Index" asp-controller="Product" class="btn btn-primary btn-lg me-3">
-                <i class="fas fa-shopping-bag me-2"></i> SHOP NOW
-            </a>
+                <h1 class="sg-display sg-hero-title">
+                    ENGINEERED FOR <br />
+                    <span class="sg-gradient-text-volt">TEAM DOMINANCE.</span>
+                </h1>
 
-            <a href="#featured" class="btn btn-outline-light btn-lg">
-                <i class="fas fa-arrow-down me-2"></i> See Featured Products
-            </a>
+                <p class="sg-hero-subtitle">
+                    Design match-grade jerseys, boots, and training kits in real time. Built for South African clubs, schools, and academies with rapid nationwide dispatch.
+                </p>
+
+                <div class="sg-hero-actions">
+                    <a asp-controller="Product" asp-action="Index" class="sg-btn-volt sg-volt-glow">
+                        <span>SHOP CATALOG</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" class="sg-btn-ghost">
+                        <svg width="16" height="16" class="sg-text-volt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                        </svg>
+                        <span>Launch Customizer</span>
+                    </a>
+                </div>
+
+                <!-- Micro Metrics Strip -->
+                <div class="sg-hero-stats sg-hairline-t">
+                    <div>
+                        <p class="sg-display sg-stat-value sg-tabular">48 HRS</p>
+                        <p class="sg-stat-label">Pro Mockup Turnaround</p>
+                    </div>
+                    <div>
+                        <p class="sg-display sg-stat-value sg-tabular">100%</p>
+                        <p class="sg-stat-label">Breathable Aero-Mesh</p>
+                    </div>
+                    <div>
+                        <p class="sg-display sg-stat-value sg-tabular">ZAR (R)</p>
+                        <p class="sg-stat-label">Direct Local Pricing</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Interactive Layered Jersey Showcase Card -->
+            <div class="sg-col-span-5">
+                <div class="sg-card sg-showcase-card">
+                    <div class="sg-showcase-header">
+                        <div>
+                            <span class="sg-showcase-kicker">Live Kit Preview</span>
+                            <h2 class="sg-display sg-showcase-title">AeroStrike Pro Jersey '26</h2>
+                        </div>
+                        <span class="sg-badge sg-badge-dark sg-display sg-showcase-price sg-tabular">R899.99</span>
+                    </div>
+
+                    <!-- Studio Stage with Dynamic SVG Jersey -->
+                    <div class="sg-showcase-stage sg-studio-gradient sg-hairline">
+                        <div class="sg-badge sg-badge-dark sg-pos-tl">
+                            <span class="sg-dot-emerald"></span>
+                            <span>Interactive Swatch</span>
+                        </div>
+
+                        <svg id="hero-jersey-svg" class="sg-hero-jersey" viewBox="0 0 240 240" aria-label="Interactive team jersey preview">
+                            <path id="hero-jersey-body" d="M68 32 L95 22 Q120 36 145 22 L172 32 L212 68 L190 96 L170 80 L170 212 L70 212 L70 80 L50 96 L28 68 Z" fill="#18181B" stroke="rgba(255,255,255,0.18)" stroke-width="2" />
+                            <path d="M70 110 L170 85 L170 125 L70 150 Z" fill="rgba(255,255,255,0.04)" />
+                            <path id="hero-jersey-accent-collar" d="M95 22 Q120 42 145 22 L140 31 Q120 48 100 31 Z" fill="#CCFF00" />
+                            <path id="hero-jersey-accent-left" d="M28 68 L50 96 L55 90 L33 62 Z" fill="#CCFF00" />
+                            <path id="hero-jersey-accent-right" d="M212 68 L190 96 L185 90 L207 62 Z" fill="#CCFF00" />
+                            <rect id="hero-jersey-stripe-l" x="70" y="85" width="5" height="125" fill="#CCFF00" />
+                            <rect id="hero-jersey-stripe-r" x="165" y="85" width="5" height="125" fill="#CCFF00" />
+                            <circle cx="144" cy="74" r="10" fill="rgba(255,255,255,0.12)" stroke="#CCFF00" stroke-width="1.5" />
+                            <polygon points="144,68 147,74 144,80 141,74" fill="#CCFF00" />
+                            <text id="hero-jersey-number" x="120" y="148" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="48" fill="#FFFFFF" letter-spacing="-2">10</text>
+                            <text x="120" y="168" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="9" fill="rgba(255,255,255,0.65)" letter-spacing="3">JOHANNESBURG</text>
+                        </svg>
+                    </div>
+
+                    <!-- Swatch Selector Footer -->
+                    <div class="sg-showcase-footer">
+                        <div class="sg-swatch-group">
+                            <span class="sg-swatch-label">Kit Color:</span>
+                            <button type="button" class="sg-swatch sg-swatch-obsidian active" data-body="#18181B" data-accent="#CCFF00" data-text="#FFFFFF" data-num="10" title="Obsidian / Volt" aria-label="Obsidian and Volt kit"></button>
+                            <button type="button" class="sg-swatch sg-swatch-cobalt" data-body="#1D4ED8" data-accent="#FFFFFF" data-text="#FFFFFF" data-num="07" title="Electric Cobalt" aria-label="Electric Cobalt kit"></button>
+                            <button type="button" class="sg-swatch sg-swatch-crimson" data-body="#B91C1C" data-accent="#FACC15" data-text="#FFFFFF" data-num="09" title="Crimson Red" aria-label="Crimson Red kit"></button>
+                            <button type="button" class="sg-swatch sg-swatch-volt" data-body="#CCFF00" data-accent="#09090B" data-text="#09090B" data-num="11" title="Volt Edition" aria-label="Volt Edition kit"></button>
+                        </div>
+                        <a asp-controller="Product" asp-action="Index" class="sg-link-volt">
+                            Open Full Studio →
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-</div>
+</section>
 
-<!-- Featured Products Section -->
-<section id="featured" class="py-5 bg-light">
-    <div class="container">
-        <h2 class="text-center mb-5">Featured Products</h2>
-
-        <div class="row">
-            @* Product Card 1 *@
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card shadow-sm product-card h-100">
-                    <img src="~/images/products/jersey1.jpg" class="card-img-top" alt="Nike Custom Jersey" style="height: 250px; object-fit: cover;">
-
-                    <div class="card-body d-flex flex-column">
-                        <span class="badge bg-primary mb-2">Jerseys</span>
-                        <h5 class="card-title">Nike Custom Jersey 2024</h5>
-                        <p class="card-text text-muted flex-grow-1">
-                            High-quality custom team jersey with personalized name & number customization options.
-                        </p>
-
-                        <div class="mb-3">
-                            <h6 class="text-primary fw-bold">R89.99</h6>
-                            <small class="text-success">✓ In Stock (50 available)</small>
-                        </div>
-
-                        <div class="btn-group w-100" role="group">
-                            <a asp-action="Details" asp-controller="Product" asp-route-id="1"
-                               class="btn btn-outline-primary">
-                                <i class="fas fa-info-circle me-1"></i> Details
-                            </a>
-
-                            <a asp-action="Create" asp-controller="Customization" asp-route-productId="1"
-                               class="btn btn-primary">
-                                <i class="fas fa-palette me-1"></i> Customize
-                            </a>
-                        </div>
-                    </div>
-                </div>
+<!-- Featured Custom Gear -->
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-section-header sg-hairline-b">
+            <div>
+                <span class="sg-section-kicker sg-text-volt">Pro Series</span>
+                <h2 class="sg-display sg-section-title">Featured Custom Gear</h2>
             </div>
-
-            @* Product Card 2 *@
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card shadow-sm product-card h-100">
-                    <img src="~/images/products/shoe1.jpg" class="card-img-top" alt="Adidas Soccer Shoe" style="height: 250px; object-fit: cover;">
-
-                    <div class="card-body d-flex flex-column">
-                        <span class="badge bg-success mb-2">Shoes</span>
-                        <h5 class="card-title">Adidas Soccer Shoe Professional</h5>
-                        <p class="card-text text-muted flex-grow-1">
-                            Professional soccer shoes with customizable color options and team branding.
-                        </p>
-
-                        <div class="mb-3">
-                            <h6 class="text-primary fw-bold">R129.99</h6>
-                            <small class="text-success">✓ In Stock (35 available)</small>
-                        </div>
-
-                        <div class="btn-group w-100" role="group">
-                            <a asp-action="Details" asp-controller="Product" asp-route-id="2"
-                               class="btn btn-outline-primary">
-                                <i class="fas fa-info-circle me-1"></i> Details
-                            </a>
-
-                            <a asp-action="Create" asp-controller="Customization" asp-route-productId="2"
-                               class="btn btn-primary">
-                                <i class="fas fa-palette me-1"></i> Customize
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            @* Product Card 3 *@
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card shadow-sm product-card h-100">
-                    <img src="~/images/products/gear1.jpg" class="card-img-top" alt="Sports Training Gear" style="height: 250px; object-fit: cover;">
-
-                    <div class="card-body d-flex flex-column">
-                        <span class="badge bg-warning mb-2">Gear</span>
-                        <h5 class="card-title">Sports Training Gear Set</h5>
-                        <p class="card-text text-muted flex-grow-1">
-                            Complete training gear set with team logo embroidery and custom color matching.
-                        </p>
-
-                        <div class="mb-3">
-                            <h6 class="text-primary fw-bold">R199.99</h6>
-                            <small class="text-success">✓ In Stock (20 available)</small>
-                        </div>
-
-                        <div class="btn-group w-100" role="group">
-                            <a asp-action="Details" asp-controller="Product" asp-route-id="3"
-                               class="btn btn-outline-primary">
-                                <i class="fas fa-info-circle me-1"></i> Details
-                            </a>
-
-                            <a asp-action="Create" asp-controller="Customization" asp-route-productId="3"
-                               class="btn btn-primary">
-                                <i class="fas fa-palette me-1"></i> Customize
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- View All Products Button -->
-        <div class="text-center mt-4">
-            <a asp-action="Index" asp-controller="Product" class="btn btn-primary btn-lg">
-                View All Products <i class="fas fa-arrow-right ms-2"></i>
+            <a asp-controller="Product" asp-action="Index" class="sg-link-muted">
+                <span>View Full Catalog</span>
+                <span>→</span>
             </a>
         </div>
+
+        <div id="featuredProductsGrid" class="sg-grid sg-cols-3 sg-lg-cols-2 sg-sm-cols-1">
+            @foreach (var product in featuredProducts)
+            {
+                <partial name="~/Views/Product/_ProductCard.cshtml" model="product" />
+            }
+        </div>
     </div>
 </section>
 
-<!-- Benefits Section -->
-<section class="py-5">
-    <div class="container">
-        <h2 class="text-center mb-5">Why Choose SmartGear?</h2>
+<!-- Why Clubs Choose SmartGear: 4-Column Bento Grid -->
+<section class="sg-section sg-section-alt sg-hairline-t sg-hairline-b">
+    <div class="sg-container">
+        <div class="sg-section-center">
+            <span class="sg-section-kicker sg-text-cobalt">Built For Teams</span>
+            <h2 class="sg-display sg-section-title">Why Clubs Choose SmartGear</h2>
+        </div>
 
-        <div class="row">
-            <div class="col-md-6 col-lg-3 text-center mb-4">
-                <div class="mb-3">
-                    <i class="fas fa-rocket fa-3x text-primary"></i>
+        <div class="sg-grid sg-cols-4 sg-lg-cols-2 sg-sm-cols-1">
+            <div class="sg-card sg-card-hover sg-bento-card">
+                <div class="sg-bento-icon sg-bento-icon-volt">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
                 </div>
-                <h5>Fast Customization</h5>
-                <p class="text-muted">
-                    Customize your gear in minutes with our intuitive online designer.
-                </p>
+                <h3 class="sg-display sg-bento-title">Fast Customization</h3>
+                <p class="sg-bento-desc">Configure squad names, numbers, and club crests in minutes using our browser studio.</p>
             </div>
 
-            <div class="col-md-6 col-lg-3 text-center mb-4">
-                <div class="mb-3">
-                    <i class="fas fa-eye fa-3x text-primary"></i>
+            <div class="sg-card sg-card-hover sg-bento-card">
+                <div class="sg-bento-icon sg-bento-icon-cobalt">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
                 </div>
-                <h5>Real-Time Preview</h5>
-                <p class="text-muted">
-                    See exactly how your custom gear looks before placing your order.
-                </p>
+                <h3 class="sg-display sg-bento-title">Real-Time Preview</h3>
+                <p class="sg-bento-desc">Inspect front and back colorways live before locking in your team order.</p>
             </div>
 
-            <div class="col-md-6 col-lg-3 text-center mb-4">
-                <div class="mb-3">
-                    <i class="fas fa-lock fa-3x text-primary"></i>
+            <div class="sg-card sg-card-hover sg-bento-card">
+                <div class="sg-bento-icon sg-bento-icon-emerald">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
                 </div>
-                <h5>Secure Payments</h5>
-                <p class="text-muted">
-                    Your payment information is encrypted and safe with our platform.
-                </p>
+                <h3 class="sg-display sg-bento-title">Secure ZAR Checkout</h3>
+                <p class="sg-bento-desc">Encrypted payment processing with instant order confirmations and tax invoices.</p>
             </div>
 
-            <div class="col-md-6 col-lg-3 text-center mb-4">
-                <div class="mb-3">
-                    <i class="fas fa-shipping-fast fa-3x text-primary"></i>
+            <div class="sg-card sg-card-hover sg-bento-card">
+                <div class="sg-bento-icon sg-bento-icon-amber">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="1" y="3" width="15" height="13"></rect>
+                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                        <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                        <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                    </svg>
                 </div>
-                <h5>Fast Shipping</h5>
-                <p class="text-muted">
-                    Get your custom gear delivered quickly and track it every step of the way.
-                </p>
+                <h3 class="sg-display sg-bento-title">Fast SA Delivery</h3>
+                <p class="sg-bento-desc">Dispatched from Johannesburg with live milestone tracking from production to pitch.</p>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Testimonials Section -->
-<section class="py-5 bg-light">
-    <div class="container">
-        <h2 class="text-center mb-5">What Our Customers Say</h2>
+<!-- Club Endorsements / Testimonials -->
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-mb-10">
+            <span class="sg-section-kicker sg-text-volt">Club Endorsements</span>
+            <h2 class="sg-display sg-section-title">Trusted Across South Africa</h2>
+        </div>
 
-        <div class="row">
-            <div class="col-md-4 mb-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                        </div>
-
-                        <p class="card-text">
-                            "SmartGear made it so easy to customize our team jerseys! The quality is outstanding and delivery was fast."
-                        </p>
-
-                        <p class="card-text">
-                            <strong>- Coach Johnson</strong><br>
-                            <small class="text-muted">Johannesburg FC</small>
-                        </p>
+        <div class="sg-grid sg-cols-3 sg-lg-cols-2 sg-sm-cols-1">
+            <div class="sg-card sg-testimonial-card">
+                <div>
+                    <div class="sg-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                    <p class="sg-testimonial-quote">"SmartGear made it effortless to customize 24 match jerseys for our U19 squad. The stitch quality and breathable fabric held up all season."</p>
+                </div>
+                <div class="sg-testimonial-author sg-hairline-t">
+                    <div class="sg-author-badge sg-text-volt">CJ</div>
+                    <div>
+                        <p class="sg-author-name">Coach Johnson</p>
+                        <p class="sg-author-org">Johannesburg FC</p>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-4 mb-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                        </div>
-
-                        <p class="card-text">
-                            "The real-time preview feature is incredible. I could see exactly what my custom gear would look like!"
-                        </p>
-
-                        <p class="card-text">
-                            <strong>- Sarah Themba</strong><br>
-                            <small class="text-muted">Sports Manager</small>
-                        </p>
+            <div class="sg-card sg-testimonial-card">
+                <div>
+                    <div class="sg-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                    <p class="sg-testimonial-quote">"The real-time preview feature eliminated back-and-forth proofs. We saw our exact sponsor colors and numbers before paying a cent."</p>
+                </div>
+                <div class="sg-testimonial-author sg-hairline-t">
+                    <div class="sg-author-badge sg-text-cobalt">ST</div>
+                    <div>
+                        <p class="sg-author-name">Sarah Themba</p>
+                        <p class="sg-author-org">Sports Manager</p>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-4 mb-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                            <i class="fas fa-star text-warning"></i>
-                        </div>
-
-                        <p class="card-text">
-                            "Best customer service I've experienced. They helped me perfect my order and it arrived perfectly."
-                        </p>
-
-                        <p class="card-text">
-                            <strong>- Thabo Nkosi</strong><br>
-                            <small class="text-muted">Team Captain</small>
-                        </p>
+            <div class="sg-card sg-testimonial-card">
+                <div>
+                    <div class="sg-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                    <p class="sg-testimonial-quote">"Best customer support I've experienced. Live chat helped us tweak our crest sizing and our full training pack arrived ahead of schedule."</p>
+                </div>
+                <div class="sg-testimonial-author sg-hairline-t">
+                    <div class="sg-author-badge sg-text-emerald">TN</div>
+                    <div>
+                        <p class="sg-author-name">Thabo Nkosi</p>
+                        <p class="sg-author-org">Team Captain</p>
                     </div>
                 </div>
             </div>
@@ -268,165 +244,23 @@
     </div>
 </section>
 
-<!-- Call-to-Action Section -->
-<section class="py-5 bg-primary text-white">
-    <div class="container text-center">
-        <h2 class="mb-4">Ready to Customize Your Team Gear?</h2>
-        <p class="lead mb-4">
-            Join hundreds of teams and organizations that trust SmartGear for their custom apparel needs.
-        </p>
-
-        <a asp-action="Index" asp-controller="Product" class="btn btn-light btn-lg me-3">
-            <i class="fas fa-shopping-bag me-2"></i> Start Shopping
-        </a>
-
-        <button type="button" class="btn btn-outline-light btn-lg" data-bs-toggle="modal" data-bs-target="#contactModal">
-            <i class="fas fa-envelope me-2"></i> Contact Us
-        </button>
-    </div>
-</section>
-
-<!-- Contact Modal -->
-<div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="contactModalLabel">Contact SmartGear</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+<!-- Bottom CTA Banner -->
+<section class="sg-section sg-pt-0">
+    <div class="sg-container">
+        <div class="sg-cta-banner sg-hairline">
+            <div class="sg-cta-glow"></div>
+            <div class="sg-cta-copy">
+                <h2 class="sg-display sg-cta-title">Ready to Outfit Your Squad?</h2>
+                <p class="sg-cta-subtitle">Join hundreds of South African clubs, schools, and academies running custom SmartGear kits.</p>
             </div>
-
-            <div class="modal-body">
-                <div id="contactModalAlert" class="alert d-none" role="alert"></div>
-                <form id="contactModalForm">
-                    @Html.AntiForgeryToken()
-                    <div class="mb-3">
-                        <label for="contactName" class="form-label">Full Name</label>
-                        <input type="text" class="form-control" id="contactName" name="name" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="contactEmail" class="form-label">Email Address</label>
-                        <input type="email" class="form-control" id="contactEmail" name="email" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="contactSubject" class="form-label">Subject</label>
-                        <input type="text" class="form-control" id="contactSubject" name="subject" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="contactMessage" class="form-label">Message</label>
-                        <textarea class="form-control" id="contactMessage" name="message" rows="4" required></textarea>
-                    </div>
-                </form>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" id="contactModalSendBtn" class="btn btn-primary">Send Message</button>
+            <div class="sg-cta-actions">
+                <a asp-controller="Product" asp-action="Index" class="sg-btn-volt">
+                    Start Customizing
+                </a>
+                <a asp-controller="Chat" asp-action="Index" class="sg-btn-ghost">
+                    Chat With Support
+                </a>
             </div>
         </div>
     </div>
-</div>
-
-@section Scripts {
-    <script>
-        // Homepage animations and interactions
-        document.addEventListener('DOMContentLoaded', function () {
-            // Animate product cards on scroll
-            const cards = document.querySelectorAll('.product-card');
-
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.style.opacity = '1';
-                        entry.target.style.transform = 'translateY(0)';
-                    }
-                });
-            }, { threshold: 0.1 });
-
-            cards.forEach(card => {
-                card.style.opacity = '0';
-                card.style.transform = 'translateY(20px)';
-                card.style.transition = 'all 0.5s ease';
-                observer.observe(card);
-            });
-
-            // FIX: wire up the contact modal Send Message button.
-            // It previously had no click handler and submitted nothing.
-            const sendBtn = document.getElementById('contactModalSendBtn');
-            if (sendBtn) {
-                sendBtn.addEventListener('click', function () {
-                    const form = document.getElementById('contactModalForm');
-                    const alertBox = document.getElementById('contactModalAlert');
-
-                    if (!form.checkValidity()) {
-                        form.reportValidity();
-                        return;
-                    }
-
-                    const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
-                    const formData = new FormData(form);
-
-                    sendBtn.disabled = true;
-                    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
-
-                    fetch('/Home/ContactAjax', {
-                        method: 'POST',
-                        headers: { 'RequestVerificationToken': token },
-                        body: formData
-                    })
-                        .then(response => response.json())
-                        .then(data => {
-                            alertBox.classList.remove('d-none', 'alert-success', 'alert-danger');
-                            alertBox.classList.add(data.success ? 'alert-success' : 'alert-danger');
-                            alertBox.textContent = data.message;
-
-                            if (data.success) {
-                                form.reset();
-                                setTimeout(() => {
-                                    const modalEl = document.getElementById('contactModal');
-                                    bootstrap.Modal.getInstance(modalEl)?.hide();
-                                    alertBox.classList.add('d-none');
-                                }, 1500);
-                            }
-                        })
-                        .catch(() => {
-                            alertBox.classList.remove('d-none', 'alert-success');
-                            alertBox.classList.add('alert-danger');
-                            alertBox.textContent = 'Something went wrong. Please try again.';
-                        })
-                        .finally(() => {
-                            sendBtn.disabled = false;
-                            sendBtn.innerHTML = 'Send Message';
-                        });
-                });
-            }
-        });
-    </script>
-}
-
-@section Styles {
-    <style>
-        .hero-section {
-            min-height: 600px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .product-card {
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            border: none;
-        }
-
-            .product-card:hover {
-                transform: translateY(-10px);
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
-            }
-
-            .product-card img:hover {
-                filter: brightness(1.1);
-            }
-    </style>
-}
+</section>

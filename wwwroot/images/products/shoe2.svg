@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="runUpper" x1="65" y1="145" x2="335" y2="245" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="50%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="runMidsole" x1="65" y1="235" x2="345" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#27272A"/>
+      <stop offset="60%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <filter id="runShadow" x="35" y="120" width="335" height="185" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#runShadow)">
+    <!-- Heel Pull Tab -->
+    <path d="M76 154 L66 138 L78 136 L86 152 Z" fill="#CCFF00"/>
+
+    <!-- Engineered Mesh Upper -->
+    <path d="M74 156 C96 172 126 170 150 152 L218 174 C272 186 320 202 342 224 C348 230 344 238 334 238 L72 238 C64 214 66 180 74 156 Z"
+          fill="url(#runUpper)" stroke="#3F3F46" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Cobalt Forefoot Overlay -->
+    <path d="M214 174 C270 186 320 202 342 224 C348 230 344 238 334 238 L228 238 C214 216 206 194 214 174 Z"
+          fill="#2563EB" fill-opacity="0.85"/>
+
+    <!-- Volt Heel Stabilizer Clip -->
+    <path d="M70 214 L126 218 L134 238 L72 238 Z" fill="#CCFF00"/>
+
+    <!-- Breathable Mesh Vents -->
+    <line x1="252" y1="204" x2="294" y2="214" stroke="#93C5FD" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+    <line x1="246" y1="213" x2="298" y2="224" stroke="#93C5FD" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+    <line x1="240" y1="222" x2="290" y2="231" stroke="#93C5FD" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Laces -->
+    <line x1="162" y1="158" x2="178" y2="152" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+    <line x1="180" y1="164" x2="196" y2="158" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+    <line x1="198" y1="170" x2="214" y2="164" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Sculpted Foam Midsole -->
+    <path d="M66 238 L342 238 C354 240 356 258 340 264 C264 274 148 274 72 266 C60 264 58 246 66 238 Z"
+          fill="url(#runMidsole)" stroke="#52525B" stroke-width="1.5"/>
+
+    <!-- Volt Nitro Energy Pod -->
+    <path d="M128 246 L236 246 L228 258 L136 258 Z" fill="#CCFF00"/>
+
+    <!-- High-Traction Rubber Outsole -->
+    <path d="M74 266 C148 274 264 274 338 264 L334 271 C260 280 148 280 78 272 Z" fill="#CCFF00"/>
+  </g>
+</svg>

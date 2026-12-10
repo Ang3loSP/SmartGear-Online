@@ -20,17 +20,20 @@ namespace SmartGear_Online.Services
         private readonly ApplicationDbContext _context;
         private readonly ILogger<OrderService> _logger;
         private readonly OrderSettings _orderSettings;
+        private readonly IPaymentGateway _paymentGateway;
         private readonly Dictionary<string, DiscountCode> _validDiscounts;
 
         public OrderService(
             ILogger<OrderService> logger,
             IOptions<OrderSettings> orderSettings,
             IOptions<DiscountSettings> discountSettings,
+            IPaymentGateway paymentGateway,
             ApplicationDbContext context)
         {
             _logger = logger;
             _orderSettings = orderSettings?.Value ?? new OrderSettings();
             _context = context;
+            _paymentGateway = paymentGateway;
 
             // Discount codes are loaded from configuration (see the
             // "Discounts" section in appsettings.json) instead of being
@@ -134,65 +137,6 @@ namespace SmartGear_Online.Services
             {
                 _logger.LogError(ex, "Error calculating order totals");
                 throw;
-            }
-        }
-
-        // ================================================
-        // QUESTION 5: Process Payment (Simulated)
-        // ================================================
-        public async Task<PaymentResult> ProcessPaymentAsync(Order order, PaymentInfo paymentInfo)
-        {
-            try
-            {
-                _logger.LogInformation("Processing payment for order {OrderId}, Amount: R{Amount}",
-                    order.OrderId, order.TotalPrice);
-
-                // Simulate payment processing delay
-                await Task.Delay(500);
-
-                // In production, integrate with Stripe/PayPal/other payment gateway
-                // For demo purposes, we'll accept any valid card number format
-
-                if (string.IsNullOrWhiteSpace(paymentInfo.CardNumberLast4) || paymentInfo.CardNumberLast4.Length != 4)
-                {
-                    return new PaymentResult
-                    {
-                        Success = false,
-                        Message = "Invalid card number. Please check and try again."
-                    };
-                }
-
-                if (string.IsNullOrWhiteSpace(paymentInfo.ExpiryMonth) || string.IsNullOrWhiteSpace(paymentInfo.ExpiryYear))
-                {
-                    return new PaymentResult
-                    {
-                        Success = false,
-                        Message = "Invalid card expiry date."
-                    };
-                }
-
-                // Simulate success
-                var transactionId = $"TXN_{DateTime.Now.Ticks}_{order.OrderId}";
-
-                _logger.LogInformation("Payment processed successfully for order {OrderId}. Transaction ID: {TransactionId}",
-                    order.OrderId, transactionId);
-
-                return new PaymentResult
-                {
-                    Success = true,
-                    TransactionId = transactionId,
-                    TransactionDate = DateTime.UtcNow,
-                    Message = "Payment processed successfully"
-                };
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Payment processing failed for order {OrderId}", order.OrderId);
-                return new PaymentResult
-                {
-                    Success = false,
-                    Message = "Payment processing failed. Please try again or contact your bank."
-                };
             }
         }
 
@@ -358,7 +302,7 @@ namespace SmartGear_Online.Services
                 ExpiryYear = expiryYear,
                 CardHolderName = model.FullName
             };
-            var payment = await ProcessPaymentAsync(order, paymentInfo);
+            var payment = await _paymentGateway.ProcessPaymentAsync(paymentInfo);
             if (!payment.Success)
                 throw new InvalidOperationException(payment.Message);
 

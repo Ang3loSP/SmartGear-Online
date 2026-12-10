@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect x="44" y="44" width="312" height="312" rx="24" fill="#121215" stroke="#27272A" stroke-width="2" stroke-dasharray="8 6"/>
+  <!-- Corner Crosshairs -->
+  <path d="M72 86 L72 72 L86 72" stroke="#CCFF00" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M328 86 L328 72 L314 72" stroke="#CCFF00" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M72 314 L72 328 L86 328" stroke="#CCFF00" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M328 314 L328 328 L314 328" stroke="#CCFF00" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Center Emblem -->
+  <circle cx="200" cy="184" r="46" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+  <circle cx="200" cy="184" r="36" fill="none" stroke="#CCFF00" stroke-opacity="0.25" stroke-width="1.5"/>
+  <polygon points="204,162 184,187 199,187 195,206 216,181 201,181" fill="#CCFF00" fill-opacity="0.85"/>
+
+  <!-- Studio Label -->
+  <text x="200" y="260" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="13" fill="#A1A1AA" letter-spacing="3">SMARTGEAR STUDIO</text>
+  <text x="200" y="280" text-anchor="middle" font-family="Inter, sans-serif" font-weight="500" font-size="11" fill="#52525B" letter-spacing="1.5">PREVIEW ASSET</text>
+</svg>

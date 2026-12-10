@@ -1,84 +1,105 @@
-﻿@model List<Product>
+﻿@model List<SmartGear_Online.Models.Product>
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 
 @{
-    ViewData["Title"] = "Inventory Management";
+    ViewData["Title"] = "Inventory";
+    ViewData["ActiveAdmin"] = "Inventory";
+    Layout = "_AdminLayout";
     var antiforgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
 }
 
-<div class="container-fluid my-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Inventory Management</h1>
-        <a asp-controller="Admin" asp-action="AddProduct" class="btn btn-primary">
-            <i class="fas fa-plus me-2"></i> Add Product
-        </a>
+<div class="sg-catalog-header sg-hairline-b">
+    <div>
+        <span class="sg-section-kicker sg-text-volt">Catalog Operations</span>
+        <h1 class="sg-display sg-page-title">Inventory Management</h1>
+        <p class="sg-page-subtitle">Live EF Core catalog stock levels and active SKUs</p>
     </div>
+    <a asp-controller="Admin" asp-action="AddProduct" class="sg-btn-volt sg-btn-sm sg-volt-glow">
+        <i class="fas fa-plus"></i>
+        <span>Add Product</span>
+    </a>
+</div>
 
-    <div class="card shadow-sm">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>ID</th>
-                        <th>Product</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
+<div class="sg-card sg-overflow-hidden">
+    <div class="sg-table-wrap">
+        <table class="sg-table">
+            <thead>
+                <tr>
+                    <th class="sg-col-w-id">ID</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th class="sg-text-right">Price (ZAR)</th>
+                    <th class="sg-text-center">Stock</th>
+                    <th class="sg-text-center">Status</th>
+                    <th class="sg-text-center sg-col-w-qty">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="adminInventoryTbody">
+                @if (Model != null && Model.Any())
+                {
                     @foreach (var product in Model)
                     {
                         <tr>
-                            <td>@product.ProductId</td>
-                            <td><strong>@product.ProductName</strong></td>
-                            <td>@product.Category</td>
-                            <td>@("R" + product.Price.ToString("F2"))</td>
+                            <td class="sg-tabular sg-text-muted">#@product.ProductId</td>
                             <td>
-                                @product.QuantityInStock
+                                <div class="sg-inv-product">
+                                    @if (!string.IsNullOrEmpty(product.ImageUrl))
+                                    {
+                                        <img src="@product.ImageUrl" alt="@product.ProductName" class="sg-inv-thumb sg-hairline" />
+                                    }
+                                    else
+                                    {
+                                        <div class="sg-inv-thumb sg-cart-thumb-empty sg-hairline">
+                                            <i class="fas fa-image sg-text-muted"></i>
+                                        </div>
+                                    }
+                                    <strong class="sg-text-primary">@product.ProductName</strong>
+                                </div>
+                            </td>
+                            <td><span class="sg-badge sg-badge-dark">@product.Category</span></td>
+                            <td class="sg-text-right sg-tabular sg-font-semibold sg-text-primary">@("R" + product.Price.ToString("F2"))</td>
+                            <td class="sg-text-center sg-tabular">
+                                <span class="sg-font-semibold sg-text-primary">@product.QuantityInStock</span>
                                 @if (product.QuantityInStock <= product.ReorderLevel)
                                 {
-                                    <span class="badge bg-danger ms-2">Low Stock</span>
+                                    <span class="sg-badge sg-badge-rose sg-ml-2">Low Stock</span>
                                 }
                             </td>
-                            <td>
+                            <td class="sg-text-center">
                                 @if (product.IsActive)
                                 {
-                                    <span class="badge bg-success">Active</span>
+                                    <span class="sg-badge sg-badge-emerald">Active</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary">Inactive</span>
+                                    <span class="sg-badge sg-badge-dark">Inactive</span>
                                 }
                             </td>
-                            <td>
-                                <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@product.ProductId" class="btn btn-outline-primary" title="Edit @product.ProductName" aria-label="Edit @product.ProductName">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                <button class="btn btn-outline-danger" onclick="deleteProduct(@product.ProductId)" title="Delete @product.ProductName" aria-label="Delete @product.ProductName">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                            <td class="sg-text-center">
+                                <div class="sg-inv-actions">
+                                    <a asp-controller="Product" asp-action="Edit" asp-route-id="@product.ProductId" class="sg-icon-action" title="Edit @product.ProductName" aria-label="Edit @product.ProductName">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" class="sg-icon-action sg-icon-action-danger" onclick="deleteProduct(@product.ProductId)" title="Delete @product.ProductName" aria-label="Delete @product.ProductName">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     }
-                </tbody>
-            </table>
-        </div>
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="sg-text-center sg-text-muted">No products in inventory.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        function deleteProduct(id) {
-            if (confirm('Are you sure you want to delete this product?')) {
-                fetch(`/Admin/DeleteProduct/${id}`, {
-                    method: 'POST',
-                    headers: { 'RequestVerificationToken': '@antiforgeryToken' }
-                })
-                    .then(() => location.reload());
-            }
-        }
-    </script>
+    <meta name="anti-forgery-token" content="@antiforgeryToken" />
+    <script src="~/js/admin-inventory.js"></script>
 }

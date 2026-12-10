@@ -16,6 +16,10 @@ namespace SmartGear_Online.Services
 
         /// <summary>Only set for status-update emails.</summary>
         public OrderStatus? Status { get; set; }
+
+        /// <summary>Set by the EmailWorker to the durable EmailOutbox row Id;
+        /// null for items not yet persisted to the outbox table.</summary>
+        public int? OutboxId { get; set; }
     }
 
     public enum EmailType
@@ -49,7 +53,9 @@ namespace SmartGear_Online.Services
 
             // FullMode.Wait blocks until the worker makes room instead of
             // dropping the message, so confirmations are never silently lost.
-            _channel.Writer.TryWrite(item);
+            // WriteAsync (blocking) honours the bounded backpressure; TryWrite
+            // would silently return false when the channel is full.
+            _channel.Writer.WriteAsync(item).GetAwaiter().GetResult();
         }
 
         public ChannelReader<EmailWorkItem> Reader => _channel.Reader;

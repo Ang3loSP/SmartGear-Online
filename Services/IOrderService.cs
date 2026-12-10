@@ -18,11 +18,6 @@ namespace SmartGear_Online.Services
         Task<OrderTotals> CalculateOrderTotalsAsync(List<CartItem> cartItems, string shippingMethod, string? discountCode = null);
 
         /// <summary>
-        /// Process order payment (simulated)
-        /// </summary>
-        Task<PaymentResult> ProcessPaymentAsync(Order order, PaymentInfo paymentInfo);
-
-        /// <summary>
         /// Apply discount code to order
         /// </summary>
         DiscountResult ApplyDiscount(string discountCode, decimal subtotal);

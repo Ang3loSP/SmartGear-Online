@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="j2Body" x1="110" y1="55" x2="290" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="j2Panel" x1="120" y1="120" x2="280" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+    </linearGradient>
+    <filter id="j2Shadow" x="30" y="40" width="340" height="330" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#j2Shadow)">
+    <!-- Main Torso & Sleeves -->
+    <path d="M126 68 L164 54 Q200 76 236 54 L274 68 L342 124 L308 168 L276 144 L276 342 Q200 350 124 342 L124 144 L92 168 L58 124 Z"
+          fill="url(#j2Body)" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Dynamic Chevron Chest Band -->
+    <path d="M124 150 L200 182 L276 150 L276 196 L200 228 L124 196 Z" fill="url(#j2Panel)"/>
+
+    <!-- Raglan Shoulder Seams -->
+    <path d="M162 56 L124 144" stroke="#93C5FD" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="M238 56 L276 144" stroke="#93C5FD" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+    <!-- Volt & Obsidian Collar -->
+    <path d="M164 54 Q200 84 236 54 L229 67 Q200 94 171 67 Z" fill="#CCFF00"/>
+    <path d="M171 67 Q200 94 229 67 L225 74 Q200 99 175 74 Z" fill="#0F172A"/>
+
+    <!-- Volt Sleeve Cuffs -->
+    <path d="M58 124 L92 168 L100 158 L66 114 Z" fill="#CCFF00"/>
+    <path d="M342 124 L308 168 L300 158 L334 114 Z" fill="#CCFF00"/>
+
+    <!-- Volt Side Aero Stripes -->
+    <path d="M124 152 L133 156 L133 342 L124 342 Z" fill="#CCFF00"/>
+    <path d="M276 152 L267 156 L267 342 L276 342 Z" fill="#CCFF00"/>
+
+    <!-- Bottom Hem Trim -->
+    <path d="M133 333 Q200 340 267 333" stroke="#CCFF00" stroke-width="1.5" stroke-opacity="0.75"/>
+
+    <!-- Club Crest (Right Chest) -->
+    <circle cx="236" cy="128" r="14" fill="#0F172A" stroke="#CCFF00" stroke-width="2"/>
+    <polygon points="237.5,119 229,129 236.5,129 234.5,137 243,127 235.5,127" fill="#CCFF00"/>
+
+    <!-- Minimal Pro Badge (Left Chest) -->
+    <rect x="152" y="123" width="22" height="10" rx="2" fill="#0F172A" fill-opacity="0.65" stroke="#93C5FD" stroke-opacity="0.5" stroke-width="1"/>
+    <rect x="155" y="126.5" width="16" height="3" rx="1.5" fill="#FFFFFF"/>
+  </g>
+</svg>

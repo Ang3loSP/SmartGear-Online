@@ -5,65 +5,78 @@
     ViewData["Title"] = "My Profile";
 }
 
-<div class="container my-5">
-    <div class="row">
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Profile Info</h5>
-                </div>
-                <div class="card-body text-center">
-                    <i class="fas fa-user-circle fa-5x text-muted mb-3"></i>
-                    <h4>@Model.FullName</h4>
-                    <p class="text-muted">@Model.Email</p>
-                    <p class="small">Member since @Model.DateRegistered.ToString("MMMM yyyy")</p>
-                </div>
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-catalog-header sg-hairline-b">
+            <div>
+                <span class="sg-section-kicker sg-text-volt">Athlete Account</span>
+                <h1 class="sg-display sg-page-title">My Profile</h1>
+                <p class="sg-page-subtitle">Manage your SmartGear identity and view lifetime order telemetry</p>
             </div>
+            <a asp-controller="Order" asp-action="History" class="sg-btn-ghost sg-btn-sm">
+                View Order History →
+            </a>
         </div>
 
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Account Details</h5>
+        <div class="sg-grid-12 sg-items-start">
+            <!-- Left: Profile Summary Card -->
+            <div class="sg-col-span-4">
+                <div class="sg-card sg-profile-sidebar">
+                    <div class="sg-profile-avatar sg-hairline">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <h2 class="sg-display sg-profile-name">@Model.FullName</h2>
+                    <p class="sg-profile-email">@Model.Email</p>
+                    <span class="sg-badge sg-badge-dark">Member since @Model.DateRegistered.ToString("MMMM yyyy")</span>
                 </div>
-                <div class="card-body">
-                    <div class="row mb-3">
-                        <div class="col-sm-4"><strong>Full Name:</strong></div>
-                        <div class="col-sm-8">@Model.FullName</div>
-                    </div>
-                    <div class="row mb-3">
-                        <div class="col-sm-4"><strong>Email:</strong></div>
-                        <div class="col-sm-8">@Model.Email</div>
-                    </div>
-                    <div class="row mb-3">
-                        <div class="col-sm-4"><strong>Phone:</strong></div>
-                        <div class="col-sm-8">@Model.PhoneNumber</div>
-                    </div>
-                    <div class="row mb-3">
-                        <div class="col-sm-4"><strong>Member Since:</strong></div>
-                        <div class="col-sm-8">@Model.DateRegistered.ToString("MMMM d, yyyy")</div>
-                    </div>
-                    <div class="row mb-3">
-                        <div class="col-sm-4"><strong>Last Login:</strong></div>
-                        <div class="col-sm-8">@(Model.LastLoginDate?.ToString("MMMM d, yyyy") ?? "N/A")</div>
+            </div>
+
+            <!-- Right: Account Details & Lifetime Metrics -->
+            <div class="sg-col-span-8">
+                <div class="sg-card sg-form-panel">
+                    <h2 class="sg-display sg-panel-title sg-mb-4">Account Details</h2>
+
+                    <div class="sg-profile-list">
+                        <div class="sg-profile-row sg-hairline-b">
+                            <span class="sg-profile-label">Full Name</span>
+                            <span class="sg-profile-val">@Model.FullName</span>
+                        </div>
+                        <div class="sg-profile-row sg-hairline-b">
+                            <span class="sg-profile-label">Email</span>
+                            <span class="sg-profile-val">@Model.Email</span>
+                        </div>
+                        <div class="sg-profile-row sg-hairline-b">
+                            <span class="sg-profile-label">Phone</span>
+                            <span class="sg-profile-val">@Model.PhoneNumber</span>
+                        </div>
+                        <div class="sg-profile-row sg-hairline-b">
+                            <span class="sg-profile-label">Member Since</span>
+                            <span class="sg-profile-val">@Model.DateRegistered.ToString("MMMM d, yyyy")</span>
+                        </div>
+                        <div class="sg-profile-row">
+                            <span class="sg-profile-label">Last Login</span>
+                            <span class="sg-profile-val">@(Model.LastLoginDate?.ToString("MMMM d, yyyy") ?? "N/A")</span>
+                        </div>
                     </div>
 
-                    <hr>
+                    <h2 class="sg-display sg-panel-title sg-mt-6 sg-mb-4">Order Telemetry</h2>
 
-                    <div class="row">
-                        <div class="col-sm-4"><strong>Total Orders:</strong></div>
-                        <div class="col-sm-8">@Model.TotalOrders</div>
-                    </div>
-                    <div class="row">
-                        <div class="col-sm-4"><strong>Total Spent:</strong></div>
-                        <div class="col-sm-8">@("R" + Model.TotalSpent.ToString("F2"))</div>
-                    </div>
-                    <div class="row">
-                        <div class="col-sm-4"><strong>Average Order:</strong></div>
-                        <div class="col-sm-8">@("R" + Model.AverageOrderValue.ToString("F2"))</div>
+                    <div class="sg-grid sg-cols-3 sg-sm-cols-1">
+                        <div class="sg-summary-box sg-hairline">
+                            <span class="sg-kpi-label">Total Orders</span>
+                            <span class="sg-display sg-kpi-value sg-tabular sg-m-0">@Model.TotalOrders</span>
+                        </div>
+                        <div class="sg-summary-box sg-hairline">
+                            <span class="sg-kpi-label">Total Spent</span>
+                            <span class="sg-display sg-kpi-value sg-text-volt sg-tabular sg-m-0">@("R" + Model.TotalSpent.ToString("F2"))</span>
+                        </div>
+                        <div class="sg-summary-box sg-hairline">
+                            <span class="sg-kpi-label">Average Order</span>
+                            <span class="sg-display sg-kpi-value sg-tabular sg-m-0">@("R" + Model.AverageOrderValue.ToString("F2"))</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>

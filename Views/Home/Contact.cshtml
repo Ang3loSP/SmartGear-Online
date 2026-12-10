@@ -2,69 +2,93 @@
     ViewData["Title"] = "Contact Us";
 }
 
-<div class="container my-5" style="max-width: 700px;">
-    <h1 class="mb-2">Contact Us</h1>
-    <p class="text-muted mb-4">Have a question about an order, customisation, or anything else? Send us a message.</p>
+<section class="sg-section">
+    <div class="sg-container">
+        <div class="sg-prose-shell">
+            <div class="sg-catalog-header sg-hairline-b">
+                <div>
+                    <span class="sg-section-kicker sg-text-volt">Team Desk</span>
+                    <h1 class="sg-display sg-page-title">Contact Us</h1>
+                    <p class="sg-page-subtitle">Have a question about an order, customisation, or anything else? Send us a message.</p>
+                </div>
+            </div>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
+            @if (TempData["Success"] != null)
+            {
+                <div class="sg-alert sg-alert-emerald sg-mb-6" role="alert">
+                    <i class="fas fa-check-circle"></i>
+                    <span>@TempData["Success"]</span>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="sg-alert sg-alert-rose sg-mb-6" role="alert">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>@TempData["Error"]</span>
+                </div>
+            }
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
-            <form asp-controller="Home" asp-action="Contact" method="post">
-                @Html.AntiForgeryToken()
+            <div class="sg-card sg-form-panel">
+                <form asp-controller="Home" asp-action="Contact" method="post" class="sg-form-stack">
+                    @Html.AntiForgeryToken()
 
-                <div class="mb-3">
-                    <label for="name" class="form-label fw-semibold">Full Name</label>
-                    <input type="text" id="name" name="name" class="form-control" required>
+                    <div>
+                        <label for="name" class="sg-field-label">Full Name <span class="sg-text-rose">*</span></label>
+                        <input type="text" id="name" name="name" class="sg-input" placeholder="Your full name" required />
+                    </div>
+
+                    <div>
+                        <label for="email" class="sg-field-label">Email Address <span class="sg-text-rose">*</span></label>
+                        <input type="email" id="email" name="email" class="sg-input" placeholder="you@example.com" required />
+                    </div>
+
+                    <div>
+                        <label for="subject" class="sg-field-label">Subject <span class="sg-text-rose">*</span></label>
+                        <input type="text" id="subject" name="subject" class="sg-input" placeholder="e.g. Bulk club jersey order" required />
+                    </div>
+
+                    <div>
+                        <label for="message" class="sg-field-label">Message <span class="sg-text-rose">*</span></label>
+                        <textarea id="message" name="message" class="sg-textarea" rows="5" placeholder="Tell us about your squad size, timeline, or order number..." required></textarea>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="sg-btn-volt sg-volt-glow">Send Message</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="sg-grid sg-cols-3 sg-sm-cols-1 sg-mt-8">
+                <div class="sg-card sg-contact-item">
+                    <div class="sg-drawer-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div>
+                        <p class="sg-contact-label">Email</p>
+                        <p class="sg-contact-val">support@smartgear.com</p>
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label for="email" class="form-label fw-semibold">Email Address</label>
-                    <input type="email" id="email" name="email" class="form-control" required>
+                <div class="sg-card sg-contact-item">
+                    <div class="sg-drawer-icon">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div>
+                        <p class="sg-contact-label">Phone</p>
+                        <p class="sg-contact-val">+27 (0) 11 234 5678</p>
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label for="subject" class="form-label fw-semibold">Subject</label>
-                    <input type="text" id="subject" name="subject" class="form-control" required>
+                <div class="sg-card sg-contact-item">
+                    <div class="sg-drawer-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div>
+                        <p class="sg-contact-label">Location</p>
+                        <p class="sg-contact-val">Johannesburg, South Africa</p>
+                    </div>
                 </div>
-
-                <div class="mb-4">
-                    <label for="message" class="form-label fw-semibold">Message</label>
-                    <textarea id="message" name="message" class="form-control" rows="5" required></textarea>
-                </div>
-
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-paper-plane me-2"></i>Send Message
-                </button>
-            </form>
+            </div>
         </div>
     </div>
-
-    <div class="row mt-5 text-center">
-        <div class="col-md-4 mb-3">
-            <i class="fas fa-envelope fa-lg text-primary mb-2"></i>
-            <p class="small mb-0">support@smartgear.com</p>
-        </div>
-        <div class="col-md-4 mb-3">
-            <i class="fas fa-phone fa-lg text-primary mb-2"></i>
-            <p class="small mb-0">+27 (0) 11 234 5678</p>
-        </div>
-        <div class="col-md-4 mb-3">
-            <i class="fas fa-map-marker-alt fa-lg text-primary mb-2"></i>
-            <p class="small mb-0">Johannesburg, South Africa</p>
-        </div>
-    </div>
-</div>
+</section>

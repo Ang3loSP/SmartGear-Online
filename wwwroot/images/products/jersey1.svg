@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="j1Body" x1="120" y1="60" x2="280" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#27272A"/>
+      <stop offset="55%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <linearGradient id="j1Sheen" x1="100" y1="80" x2="300" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="j1Shadow" x="30" y="40" width="340" height="330" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#j1Shadow)">
+    <!-- Main Torso & Sleeves -->
+    <path d="M126 68 L164 54 Q200 76 236 54 L274 68 L342 124 L308 168 L276 144 L276 342 Q200 350 124 342 L124 144 L92 168 L58 124 Z"
+          fill="url(#j1Body)" stroke="#3F3F46" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Subtle Diagonal Aero Sheen -->
+    <path d="M124 165 L276 125 L276 195 L124 235 Z" fill="url(#j1Sheen)"/>
+
+    <!-- Raglan Shoulder Seams -->
+    <path d="M162 56 L124 144" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="M238 56 L276 144" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+    <!-- Volt Collar Trim -->
+    <path d="M164 54 Q200 84 236 54 L229 67 Q200 94 171 67 Z" fill="#CCFF00"/>
+    <path d="M171 67 Q200 94 229 67 L225 74 Q200 99 175 74 Z" fill="#09090B"/>
+
+    <!-- Volt Sleeve Cuffs -->
+    <path d="M58 124 L92 168 L100 158 L66 114 Z" fill="#CCFF00"/>
+    <path d="M342 124 L308 168 L300 158 L334 114 Z" fill="#CCFF00"/>
+
+    <!-- Volt Side Aero Stripes -->
+    <path d="M124 152 L133 156 L133 342 L124 342 Z" fill="#CCFF00"/>
+    <path d="M276 152 L267 156 L267 342 L276 342 Z" fill="#CCFF00"/>
+
+    <!-- Bottom Hem Stitch -->
+    <path d="M133 333 Q200 340 267 333" stroke="#CCFF00" stroke-width="1.5" stroke-opacity="0.6"/>
+
+    <!-- Club Crest (Right Chest) -->
+    <circle cx="236" cy="128" r="14" fill="#09090B" stroke="#CCFF00" stroke-width="2"/>
+    <polygon points="237.5,119 229,129 236.5,129 234.5,137 243,127 235.5,127" fill="#CCFF00"/>
+
+    <!-- Minimal Pro Badge (Left Chest) -->
+    <rect x="152" y="123" width="22" height="10" rx="2" fill="#27272A" stroke="#52525B" stroke-width="1"/>
+    <rect x="155" y="126.5" width="16" height="3" rx="1.5" fill="#CCFF00"/>
+
+    <!-- Center Chest Graphic Accent -->
+    <line x1="152" y1="184" x2="248" y2="184" stroke="#CCFF00" stroke-width="2" stroke-opacity="0.35"/>
+    <line x1="172" y1="192" x2="228" y2="192" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.18"/>
+  </g>
+</svg>
