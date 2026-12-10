@@ -26,6 +26,7 @@ The platform supports product browsing, session-based cart management, order pro
 | Auth | ASP.NET Core Identity (roles: Admin, Customer) |
 | Real-Time | SignalR (chat & inventory hubs) |
 | Email | SMTP via MailKit (`NotificationService`; logs locally when unconfigured) |
+| Payments | `IPaymentGateway` / `SimulatedPaymentGateway` (DI-registered singleton) |
 | Testing | xUnit (`SmartGearOnline.Tests`, 53 passing) |
 | Caching | In-memory cache + response caching |
 | Cloud | Microsoft Azure (Azure App Service) |
@@ -44,12 +45,13 @@ The platform supports product browsing, session-based cart management, order pro
 - **Role-Based Access** — Admin & Customer roles with policy-based authorisation
 - **Order Processing** — full lifecycle from cart → checkout → confirmation → tracking
 - **Admin Dashboard** — sales metrics, low-stock alerts, recent orders & inventory management
-- **Real-Time Chat** — SignalR-powered live chat hub
+- **Real-Time Chat** — SignalR-powered live chat hub (SignalR Live Support Drawer)
 - **Security** — CSRF protection, security headers middleware (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy), rate limiting on login/register, cookie hardening, data protection key persistence
 - **Reporting** — sales reports, revenue breakdowns & inventory status
 - **Testing** — 53 automated xUnit tests (all passing) covering cart totals, discount-code validation, order status transitions, transactional integrity, product pagination/search/category, repository queries & email queue behaviour
 - **Health** — `/health` endpoint (EF Core db check) for load balancer / uptime monitoring
-- **Reliability** — `EnableRetryOnFailure` on DbContext, bounded email channel with blocking write (no silent drops), graceful graceful-shutdown considerations
+- **Reliability** — `EnableRetryOnFailure` on DbContext, bounded email channel with blocking write (no silent drops), graceful shutdown considerations
+- **Currency** — South African Rand (ZAR) across server, views & client-side JS
 
 ---
 
@@ -57,12 +59,13 @@ The platform supports product browsing, session-based cart management, order pro
 
 - **Pattern:** MVC (Model-View-Controller) with Repository & Service layers
 - **Repository Pattern:** `IProductRepository`, `IOrderRepository` — data access abstracted from controllers; DB-level pagination (Skip/Take in SQL), missing indexes added for `Products.IsActive` and `Orders(Status, OrderDate)`
-- **Service Layer:** `IOrderService`, `ICartService`, `INotificationService`, `IReportService` — business logic isolated from controllers; outbound emails are queued on a bounded channel (`EmailQueue`) and drained off the request path by a background worker (`EmailWorker`)
+- **Service Layer:** `IOrderService`, `ICartService`, `INotificationService`, `IReportService`, `IPaymentGateway` — business logic isolated from controllers; outbound emails are queued on a bounded channel (`EmailQueue`) and drained off the request path by a background worker (`EmailWorker`); durable `EmailOutbox` model persists outbox state
 - **Middleware:** Custom request logging, **security headers** (CSP, clickjacking, referrer policy, permissions policy), **correlation ID** (`X-Request-ID`) middleware for distributed tracing
 - **Filters:** Global exception filter & logging action filter
 - **Database:** Relational schema with EF Core code-first migrations & seed data; automatic migration on startup (`Database.MigrateAsync()`)
 - **Session:** Shopping cart persisted in server-side session as JSON
 - **Rate Limiting:** Fixed-window policies (10 req/min on login/register, 120 req/min on API)
+- **Data Protection:** Key ring persisted to `App_Data/DataProtection-Keys` on disk (survives redeploy/restart)
 
 ---
 
@@ -154,6 +157,9 @@ read from .NET user-secrets — **the password is never stored in source control
    ```
    Navigate to `http://localhost:8080`. Health check available at `/health`.
 
+   A `docker-compose.yml` is also present at the repo root for multi-service
+   local development.
+
 ---
 
 ## 🧪 Testing
@@ -207,6 +213,54 @@ runs on `mcr.microsoft.com/dotnet/aspnet:8.0` as non-root user `appuser` on port
 
 ---
 
+## 🎨 UI / Design System
+
+SmartGear Online uses a custom **Athletic Performance Design System** — a single
+source of truth stylesheet at `wwwroot/css/smartgear-app.css` (3600+ lines) that
+replaces the previous fragmented CSS/SCSS pipeline. Key characteristics:
+
+- **CSS custom properties** (`--accent-volt`, `--accent-cobalt`, `--radius-card`, etc.) for theme tokens
+- **Glassmorphism** — backdrop-filter blur panels, translucent surfaces, hairline borders
+- **Volt accent color** (`#CCFF00`) used for CTAs, active states, and highlights
+- **Dark canvas** (`#09090B`) with elevated surfaces (`#121216`) and hover layers
+- **Typography:** Inter (body) + Space Grotesk (headings/display)
+- **Accessibility:** skip link, `:focus-visible` rings (3px `#9fb6ff`), ARIA labelling, reduced-motion support
+- **Responsive:** mobile-first breakpoints, collapsible nav, sticky glass navbar
+
+All product imagery now ships as **SVG** (`wwwroot/images/products/*.svg`) for
+scalability and crisp rendering at any size.
+
+---
+
+## 🖼 Image Guidelines
+
+Product imagery ships as SVG in `wwwroot/images/products/`:
+
+| File | Used for | Notes |
+|---|---|---|
+| `images/products/jersey1.svg` | Featured jersey card | Scalable vector, crisp at any size |
+| `images/products/jersey2.svg` | Secondary jersey variant | Same style family as jersey1 |
+| `images/products/shoe1.svg` | Featured shoe card | Side-angle sports shoe |
+| `images/products/shoe2.svg` | Secondary shoe variant | Same style family as shoe1 |
+| `images/products/gear1.svg` | Featured gear card | Training/sports equipment |
+| `images/products/hat1.svg` | Accessory / hat card | Headwear variant |
+| `images/products/placeholder.svg` | Fallback / missing image | Generic placeholder graphic |
+
+To replace with real photography, export SVGs or optimised JPGs/PNGs at a
+consistent aspect ratio (cards crop to `height: 250px; object-fit: cover`).
+Compress raster images to under ~200KB each.
+
+---
+
+## 📄 UI Audit (Phase 1)
+
+A comprehensive read-only audit of the existing UI was completed and documented
+at `PHASE1_AUDIT.md`. It inventories all ~30 Razor views, CSS/JS assets,
+shared partials, external CDN dependencies, and the incomplete SASS pipeline.
+The audit serves as the baseline for any future UI redesign.
+
+---
+
 ## 🐛 Known Fixes Applied
 
 The following bugs were identified & resolved during development:
@@ -245,41 +299,7 @@ The following bugs were identified & resolved during development:
 | 30 | Product pagination loaded all products into memory | Rewrote `GetProductsAsync` to paginate at DB level (Skip/Take) with per-page caching |
 | 31 | Missing database indexes for hot query paths | Added `IX_Products_IsActive` and `IX_Orders_Status_OrderDate` (migration `AddProductionIndexes`) |
 | 32 | No correlation ID for distributed tracing | Added `CorrelationIdMiddleware` (generates/extracts `X-Request-ID`, scopes to logging) |
-
----
-
-## 🖼 Image Guidelines
-
-Placeholder images currently ship in `wwwroot/images/`. To replace them with
-real photography:
-
-| File | Used for | What to look for |
-|---|---|---|
-| `images/hero-bg-stadium.jpg` | Homepage hero background | Wide stadium/field shot, dark or duotone tone (text overlays on top), 1920×700px or larger, landscape |
-| `images/products/jersey1.jpg` | Featured jersey card | Clean product shot of a single jersey, plain/white background or worn on a mannequin, square-ish (800×800–800×600) |
-| `images/products/shoe1.jpg` | Featured shoe card | Side-angle sports shoe product shot, plain background, same aspect ratio as above |
-| `images/products/gear1.jpg` | Featured gear card | Training/sports equipment flat-lay or product shot (balls, gloves, bags) |
-
-**Sourcing options:**
-- **Free stock photography:** [Unsplash](https://unsplash.com) and [Pexels](https://pexels.com) — search "sports jersey," "athletic shoes product shot," "sports equipment flat lay." Both are free for commercial/academic use, no attribution required (attribution still appreciated).
-- **AI-generated:** consistent style across all four images, useful if you want a unified "brand" look rather than mixed stock photo styles.
-- **Your own photography:** if you can photograph real jerseys/shoes/gear against a plain background, this gives the most authentic, original result for a portfolio piece.
-
-Keep all product images at a consistent aspect ratio (the cards crop to
-`height: 250px; object-fit: cover`, so slight cropping is fine, but avoid
-extreme portrait or panoramic shots). Compress to under ~200KB each — large
-unoptimized images will slow down page loads noticeably once you add more
-than 3–4 products.
-
----
-
-## 📄 UI Audit (Phase 1)
-
-A comprehensive read-only audit of the existing UI was completed and documented
-at `PHASE1_AUDIT.md`. It inventories all ~30 Razor views, 8 CSS files (~1600
-lines), 6 JS files (~850 lines), shared partials, external CDN dependencies,
-and the incomplete SASS pipeline (only 2 of 14 partials exist on disk). The
-audit serves as the baseline for any future UI redesign.
+| 33 | `@:` prefix on `<text>` inside `@if` code block in `Views/Customization/Create.cshtml` | Removed erroneous `@:` that caused `RZ1005` / `CS1501` Razor compile errors |
 
 ---
 
