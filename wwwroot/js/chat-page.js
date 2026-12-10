@@ -133,6 +133,11 @@
     }
 
     connection.on('ReceiveMessage', appendMessage);
+    connection.on('ReceiveMessageHistory', messages => {
+        if (!messages || !messages.length) return;
+        messages.forEach(appendMessage);
+        scrollToBottom();
+    });
     connection.on('ReceivePrivateMessage', appendMessage);
     connection.on('PrivateMessageSent', appendMessage);
     connection.on('UserTyping', function (userName, isTyping) { setTyping(userName, isTyping, true); });

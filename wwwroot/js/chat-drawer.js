@@ -102,6 +102,11 @@
             .build();
 
         connection.on('ReceiveMessage', appendMessage);
+        connection.on('ReceiveMessageHistory', messages => {
+            if (!messages || !messages.length) return;
+            messages.forEach(appendMessage);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        });
         connection.on('ReceivePrivateMessage', appendMessage);
         connection.on('PrivateMessageSent', appendMessage);
         connection.on('UserConnected', function (data) {
